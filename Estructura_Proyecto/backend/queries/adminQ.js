@@ -82,14 +82,25 @@ async function obtenerProximosEventos() {
 }
 
 
-async function obtenerIngresosPorEvento() {
+async function obtenerIngresosPorEvento() {//actualizar vista, por eso no la puse usar aqui
     const [resultado] = await conexion.query(`
-        SELECT
-            IDEvento,
-            NombreEvento,
-            IngresosTotales
-        FROM vw_IngresosPorEvento
-        ORDER BY IngresosTotales DESC
+SELECT
+    E.IDEvento,
+    E.Titulo AS NombreEvento,
+    COALESCE(SUM(DO.Subtotal), 0) AS IngresosTotales
+FROM Evento E
+INNER JOIN Boletos B
+    ON E.IDEvento = B.IDEvento
+INNER JOIN DetalleOrden DO
+    ON B.IDBoleto = DO.IDBoleto
+INNER JOIN Orden O
+    ON DO.IDOrden = O.IDOrden
+INNER JOIN EstadoBoleto EB
+    ON B.IDEstadoBoleto = EB.IDEstadoBoleto
+WHERE O.IDEstadoOrden = 2
+  AND EB.NombreEstado = 'Vendido'
+GROUP BY E.IDEvento, E.Titulo
+        ORDER BY IngresosTotales DESC;
     `);
 
     return resultado;
@@ -110,14 +121,25 @@ async function obtenerOcupacionPorZona() {
     return resultado;
 }
 
-async function obtenerEventosMasVendidos() {
+async function obtenerEventosMasVendidos() {//actualizar la vista pq no la pude usar 
     const [resultado] = await conexion.query(`
         SELECT
-            IDEvento,
-            NombreEvento,
-            TotalBoletosVendidos
-        FROM vw_EventosMasVendidos
-        ORDER BY TotalBoletosVendidos DESC
+            E.IDEvento,
+            E.Titulo AS NombreEvento,
+            COUNT(DISTINCT B.IDBoleto) AS TotalBoletosVendidos
+        FROM Evento E
+        INNER JOIN Boletos B
+            ON E.IDEvento = B.IDEvento
+        INNER JOIN DetalleOrden DO
+            ON B.IDBoleto = DO.IDBoleto
+        INNER JOIN Orden O
+            ON DO.IDOrden = O.IDOrden
+        INNER JOIN EstadoBoleto EB
+            ON B.IDEstadoBoleto = EB.IDEstadoBoleto
+        WHERE O.IDEstadoOrden = 2
+          AND EB.NombreEstado = 'Vendido'
+        GROUP BY E.IDEvento, E.Titulo
+        ORDER BY TotalBoletosVendidos DESC, E.IDEvento ASC
         LIMIT 10
     `);
 

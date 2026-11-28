@@ -84,48 +84,40 @@ function mostrarEstadisticas(datos) {
 }
 
 // Próximos eventos
+// Próximos eventos
 function mostrarProximosEventos(eventos) {
-    const contenedor = document.getElementById('lista-eventos');
+    const contenedor = elementos.listaEventos;
 
     if (!contenedor) return;
 
     contenedor.innerHTML = '';
 
     if (!eventos || eventos.length === 0) {
-        contenedor.innerHTML = `
-            <p class="barras-vacio">
-                No hay próximos eventos registrados.
-            </p>
-        `;
+        contenedor.innerHTML =
+            '<p class="empty-message">No hay próximos eventos.</p>';
         return;
     }
 
     eventos.forEach(evento => {
-        const fecha = String(evento.Fecha).split('T')[0];
-        const partesFecha = fecha.split('-');
-
-        const dia = partesFecha[2];
-        const mes = new Date(
-            Number(partesFecha[0]),
-            Number(partesFecha[1]) - 1,
-            1
-        ).toLocaleDateString('es-HN', { month: 'short' });
-
         const tarjeta = document.createElement('div');
         tarjeta.className = 'evento-card';
 
-        const fechaElemento = document.createElement('div');
-        fechaElemento.className = 'evento-fecha';
+        const fecha = new Date(evento.Fecha + 'T00:00:00');
 
-        const numeroDia = document.createElement('span');
-        numeroDia.className = 'evento-dia';
-        numeroDia.textContent = dia;
+        const fechaContenedor = document.createElement('div');
+        fechaContenedor.className = 'evento-fecha';
 
-        const nombreMes = document.createElement('span');
-        nombreMes.className = 'evento-mes';
-        nombreMes.textContent = mes.replace('.', '');
+        const dia = document.createElement('span');
+        dia.className = 'evento-dia';
+        dia.textContent = fecha.getDate();
 
-        fechaElemento.append(numeroDia, nombreMes);
+        const mes = document.createElement('span');
+        mes.className = 'evento-mes';
+        mes.textContent = fecha.toLocaleDateString('es-HN', {
+            month: 'short'
+        });
+
+        fechaContenedor.append(dia, mes);
 
         const informacion = document.createElement('div');
         informacion.className = 'evento-info';
@@ -136,32 +128,35 @@ function mostrarProximosEventos(eventos) {
 
         const recinto = document.createElement('p');
         recinto.className = 'evento-detalle';
-        recinto.innerHTML = '<i class="fa-solid fa-location-dot"></i>';
-        recinto.append(
-            document.createTextNode(
-                `${evento.NombreRecinto || 'Recinto pendiente'} · ${evento.Municipio || ''}`
-            )
-        );
+        recinto.textContent =
+            evento.NombreRecinto || 'Recinto no disponible';
+
+        const municipio = document.createElement('p');
+        municipio.className = 'evento-detalle';
+        municipio.textContent = evento.Municipio || '';
 
         const hora = document.createElement('p');
         hora.className = 'evento-detalle';
-        hora.innerHTML = '<i class="fa-regular fa-clock"></i>';
-        hora.append(
-            document.createTextNode(evento.HoraInicio || 'Hora pendiente')
-        );
+        hora.textContent = evento.HoraInicio || '';
 
-        informacion.append(titulo, recinto, hora);
-        tarjeta.append(fechaElemento, informacion);
+        informacion.append(titulo, recinto, municipio, hora);
+
+        tarjeta.append(fechaContenedor, informacion);
         contenedor.appendChild(tarjeta);
     });
 }
 
 // Crear una barra de progreso
-function crearBarra(nombre, porcentaje, detalle, color = '#277dff') {
+
+// Crear una barra de progreso con tooltip
+function crearBarra(nombre, porcentaje, detalle, color = '#277dff', tooltip = '') {
     const porcentajeSeguro = Math.max(0, Math.min(100, Number(porcentaje) || 0));
 
     const item = document.createElement('div');
     item.className = 'barra-item';
+    item.tabIndex = 0;
+    item.setAttribute('role', 'group');
+    item.setAttribute('aria-label', `${nombre}: ${tooltip || detalle}`);
 
     const informacion = document.createElement('div');
     informacion.className = 'barra-info';
@@ -190,11 +185,19 @@ function crearBarra(nombre, porcentaje, detalle, color = '#277dff') {
     descripcion.className = 'barra-detalle';
     descripcion.textContent = detalle;
 
-    item.append(informacion, fondo, descripcion);
+    const tooltipElemento = document.createElement('div');
+    tooltipElemento.className = 'barra-tooltip';
+  tooltipElemento.textContent = tooltip || detalle;
+tooltipElemento.style.whiteSpace = 'pre-line';
+    tooltipElemento.setAttribute('role', 'tooltip');
+
+    item.append(informacion, fondo, descripcion, tooltipElemento);
 
     return item;
 }
 
+
+// Barras de ingresos por evento
 // Barras de ingresos por evento
 function mostrarGraficoIngresos(datos) {
     const contenedor = document.getElementById('grafico-ingresos');
@@ -214,16 +217,18 @@ function mostrarGraficoIngresos(datos) {
         (a, b) => Number(b.IngresosTotales) - Number(a.IngresosTotales)
     );
 
-    const ingresoMaximo = Math.max(
-        ...eventosOrdenados.map(e => Number(e.IngresosTotales)),
+    // Calcular la suma de los ingresos de todos los eventos
+    const ingresosTotales = eventosOrdenados.reduce(
+        (total, evento) => total + (Number(evento.IngresosTotales) || 0),
         0
     );
 
     eventosOrdenados.forEach(evento => {
         const ingreso = Number(evento.IngresosTotales) || 0;
 
-        const porcentaje = ingresoMaximo > 0
-            ? (ingreso / ingresoMaximo) * 100
+        // Porcentaje respecto al total de ingresos
+        const porcentaje = ingresosTotales > 0
+            ? (ingreso / ingresosTotales) * 100
             : 0;
 
         const detalle = `L ${ingreso.toLocaleString('es-HN', {
@@ -231,12 +236,22 @@ function mostrarGraficoIngresos(datos) {
             maximumFractionDigits: 2
         })}`;
 
-        contenedor.appendChild(
-            crearBarra(evento.NombreEvento, porcentaje, detalle, '#277dff')
-        );
+        
+contenedor.appendChild(
+   
+    crearBarra(
+        evento.NombreEvento,
+        porcentaje,
+        detalle,
+        '#277dff',
+        `Ingresos generados: ${detalle}\n` +
+        `Posición: #${eventosOrdenados.indexOf(evento) + 1} de ${eventosOrdenados.length}`
+    )
+
+);
+
     });
 }
-
 // Preparar selector de eventos
 function prepararSelectorOcupacion() {
     const contenedor = document.getElementById('grafico-ocupacion');
@@ -320,14 +335,17 @@ function mostrarGraficoOcupacion(idEvento) {
         const detalle =
             `${ocupados.toLocaleString('es-HN')} ocupados · ${disponibles.toLocaleString('es-HN')} disponibles`;
 
-        contenedor.appendChild(
-            crearBarra(
-                zona.NombreZona,
-                porcentaje,
-                detalle,
-                '#277dff'
-            )
-        );
+        
+contenedor.appendChild(
+    crearBarra(
+        zona.NombreZona,
+        porcentaje,
+        detalle,
+        '#277dff',
+        `Zona: ${zona.NombreZona}\nCapacidad total: ${capacidad}\nOcupados: ${ocupados}\nDisponibles: ${disponibles}\nOcupación: ${porcentaje.toFixed(2)}%`
+    )
+);
+
     });
 }
 function mostrarRankingEventos(eventos) {
@@ -346,10 +364,29 @@ function mostrarRankingEventos(eventos) {
         return;
     }
 
-    eventos.slice(0, 10).forEach((evento, indice) => {
+    const totalBoletos = eventos.reduce(
+        (total, evento) =>
+            total + (Number(evento.TotalBoletosVendidos) || 0),
+        0
+    );
 
+    eventos.slice(0, 10).forEach((evento, indice) => {
         const tarjeta = document.createElement('div');
         tarjeta.className = 'ranking-item';
+        tarjeta.tabIndex = 0;
+
+        const boletosVendidos =
+            Number(evento.TotalBoletosVendidos) || 0;
+
+        const porcentajeVentas = totalBoletos > 0
+            ? (boletosVendidos / totalBoletos) * 100
+            : 0;
+
+        const tooltip = document.createElement('div');
+        tooltip.className = 'barra-tooltip';
+        tooltip.textContent =
+            `Participación en las ventas: ${porcentajeVentas.toFixed(2)}%`;
+        tooltip.setAttribute('role', 'tooltip');
 
         const posicion = document.createElement('span');
         posicion.className = 'ranking-posicion';
@@ -357,8 +394,6 @@ function mostrarRankingEventos(eventos) {
 
         const imagen = document.createElement('img');
         imagen.className = 'ranking-imagen';
-
-        // Imagen predeterminada mientras conectamos las imágenes de cada evento.
         imagen.src = '../assets/poster%20prueba.jpg';
         imagen.alt = evento.NombreEvento;
 
@@ -376,12 +411,12 @@ function mostrarRankingEventos(eventos) {
         const vendidos = document.createElement('p');
         vendidos.className = 'ranking-vendidos';
         vendidos.innerHTML = `
-            <strong>${Number(evento.TotalBoletosVendidos).toLocaleString('es-HN')}</strong>
+            <strong>${boletosVendidos.toLocaleString('es-HN')}</strong>
             boletos vendidos
         `;
 
         informacion.append(nombre, vendidos);
-        tarjeta.append(posicion, imagen, informacion);
+        tarjeta.append(posicion, imagen, informacion, tooltip);
 
         contenedor.appendChild(tarjeta);
     });
