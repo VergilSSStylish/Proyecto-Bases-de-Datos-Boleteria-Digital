@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CityBox | Detalle de usuario</title>
+
+    <script src="https://kit.fontawesome.com/21d7f36c31.js" crossorigin="anonymous"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Stack+Sans+Text:wght@200..700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/admin.css">
+
+    <style>
+        .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+        .info-label { color: var(--theme-muted); font-size: 0.8rem; margin: 0 0 4px; }
+        .info-value { margin: 0; font-weight: 500; word-break: break-word; }
+        .badge-estado { font-size: 0.8rem; font-weight: 600; padding: 4px 10px; border-radius: 6px;
+                        background-color: rgba(39, 125, 255, 0.15); color: var(--theme-blue); }
+        .tabla-vacia { color: var(--theme-muted); text-align: center; padding: 25px 0; }
+    </style>
+</head>
+
+<body>
+    <header class="header">
+        <nav class="admin-navbar">
+            <a href="dashboard.html">
+                <img src="../assets/logoblanco.png" alt="CityBox" class="logo">
+            </a>
+            <div class="nav-options">
+                <a href="dashboard.html">Dashboard</a>
+                <a href="usuariosadmin.html" class="active">Usuarios</a>
+                <a href="eventosadmin.html">Eventos</a>
+                <a href="recintos.html">Recintos</a>
+                <a href="facturacionadmin.html">Facturación</a>
+                <a href="configuracionadmin.html"><i class="fa-solid fa-gear"></i></a>
+            </div>
+        </nav>
+    </header>
+
+    <main class="admin-container">
+
+        <a href="usuariosadmin.html" class="btn btn-outline-primary btn-sm mb-4">
+            <i class="fa-solid fa-arrow-left"></i> Volver a usuarios
+        </a>
+
+        <h2 class="section-title">Detalle del usuario</h2>
+
+        <section class="admin-card">
+            <h3 class="card-title"><i class="fa-solid fa-user"></i> Información personal</h3>
+            <hr>
+            <div class="info-grid">
+                <div><p class="info-label">Nombre completo</p><p class="info-value" id="u-nombre">—</p></div>
+                <div><p class="info-label">Teléfono</p><p class="info-value" id="u-telefono">—</p></div>
+                <div><p class="info-label">Correo</p><p class="info-value" id="u-correo">—</p></div>
+                <div><p class="info-label">Género</p><p class="info-value" id="u-genero">—</p></div>
+                <div><p class="info-label">Fecha de registro</p><p class="info-value" id="u-fecha">—</p></div>
+            </div>
+        </section>
+
+        <section class="admin-card">
+            <h3 class="card-title"><i class="fa-solid fa-ticket"></i> Tickets comprados</h3>
+            <hr>
+            <div class="table-responsive">
+                <table class="table table-dark admin-table">
+                    <thead>
+                        <tr>
+                            <th>Código</th><th>Evento</th><th>Fecha del evento</th>
+                            <th>Zona</th><th>Precio</th><th>Compra</th><th>Orden</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-tickets"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="admin-card">
+            <h3 class="card-title"><i class="fa-solid fa-rotate-left"></i> Tickets devueltos</h3>
+            <hr>
+            <div class="table-responsive">
+                <table class="table table-dark admin-table">
+                    <thead>
+                        <tr>
+                            <th>Código</th><th>Evento</th><th>Fecha de devolución</th>
+                            <th>Motivo</th><th>Reembolso</th><th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-devoluciones"></tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="../js/detallesusuarioadminscript.js"></script>
+</body>
+</html>

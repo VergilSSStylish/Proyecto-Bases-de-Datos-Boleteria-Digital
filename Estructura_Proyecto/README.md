@@ -23,6 +23,16 @@
    npm install express mysql2 dotenv cors
    node server.js
    ```
+---
+
+## Libreria qrcode
+
+Se debe instalar la libreria qrcode para que corra y se generen los codigos qr, se debe instalar en la carpeta Estructura_Proyecto
+
+```bash
+npm install qrcode
+```
+
 
 ---
 
@@ -95,3 +105,4 @@ DROP COLUMN IDRol;
 
 ejecutar en la base de datos los archivos de poblaciontemporaltickets, para poder visualizar los tickets despues de se hayan pagado.
 ```
+

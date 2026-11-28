@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="../css/usuarios.css">
 </head>
 
+  
 <body>
 
     <!-- misma barra de navegacion que se utiliza en el dashboard -->
@@ -79,45 +80,7 @@
                     </thead>
 
                     <tbody id="lista-clientes">
-
-                        <!--datos de ejemplo por mientras-->
-
-                        <tr>
-                            <td>4</td>
-                            <td>Sofía</td>
-                            <td>usuario4@ejemplo.test</td>
-                            <td>
-                                <button class="btn btn-outline-primary btn-sm">
-                                    <i class="fa-solid fa-eye"></i>
-                                    Ver
-                                </button>
-                            </td>
-                        </tr>
-
-                        <tr>
-                            <td>5</td>
-                            <td>Daniel</td>
-                            <td>usuario5@ejemplo.test</td>
-                            <td>
-                                <button class="btn btn-outline-primary btn-sm">
-                                    <i class="fa-solid fa-eye"></i>
-                                    Ver
-                                </button>
-                            </td>
-                        </tr>
-
-                        <tr>
-                            <td>6</td>
-                            <td>Nombre del cliente</td>
-                            <td>usuario6@ejemplo.test</td>
-                            <td>
-                                <button class="btn btn-outline-primary btn-sm">
-                                    <i class="fa-solid fa-eye"></i>
-                                    Ver
-                                </button>
-                            </td>
-                        </tr>
-
+                        <tr><td colspan="4" class="text-center">Cargando clientes...</td></tr> 
                     </tbody>
 
                 </table>
@@ -126,28 +89,15 @@
 
             <div class="table-footer">
 
-                <!--botones para mas clientes si hay-->
-                <div class="pagination-admin">
-
-                    <button class="btn btn-outline-secondary btn-sm">
-                        <i class="fa-solid fa-chevron-left"></i>
-                    </button>
-
-                    <button class="btn btn-primary btn-sm">
-                        1
-                    </button>
-
-                    <button class="btn btn-outline-secondary btn-sm">
-                        <i class="fa-solid fa-chevron-right"></i>
-                    </button>
-
-                </div>
+              <div class="pagination-admin" id="paginacion"></div>
 
             </div>
 
         </section>
 
     </main>
+    
+    <script src="../js/usuariosadminscript.js"></script>
 
 </body>
 </html>

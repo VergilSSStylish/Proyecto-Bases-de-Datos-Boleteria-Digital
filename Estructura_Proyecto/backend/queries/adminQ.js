@@ -124,8 +124,83 @@ async function obtenerEventosMasVendidos() {
     return resultado;
 }
 
+// CONULTAS PARA DETALLES USUARIO POR LA PARTE DEL ADMIN
+
+//QUERY PARA OBTENER DETALLES DE 
+async function obtenerUsuarioDetalle(idUsuario) {
+    const [resultado] = await conexion.query(
+        `SELECT  CONCAT_WS(' ', u.PNombre, u.SNombre, u.PApellido, u.SApellido) as Nombre,
+        u.Telefono, u.Correo, u.Genero, u.FechaReg as FechaReg
+        from usuario u 
+        INNER JOIN TipoUsuario t on t.IDTipoUsuario = u.IDTipoUsuario
+        WHERE u.IDUsuario = ? AND t.Nombre = 'Cliente'
+        `, [idUsuario]);
+    return resultado[0] || null;
+}
+
+//QUERY PARA OBTENER LOS TICKETS DEL USUARIO
+async function obtenerTicketsUsuario(idUsuario) {
+    const [resultado] = await conexion.query(`
+        SELECT 
+        b.CodigoAlfanumerico as Codigo,
+        e.Titulo as Evento,
+        e.Fecha as FechaEvento,
+        z.NombreZona as Zona,
+        dt.Subtotal as Precio,
+        eo.Nombre as EstadoOrden,
+        o.FechaCompra
+        FROM Orden o
+        INNER JOIN EstadoOrden eo ON eo.IDEstadoOrden = o.IDEstadoOrden
+        INNER JOIN DetalleOrden dt on dt.IDOrden = o.IDOrden
+        INNER JOIN Boletos  b on b.IDBoleto = dt.IDBoleto 
+        INNER JOIN Evento e on e.IDEvento = b.IDEvento
+        INNER JOIN EventoxZonaPrecio  ez on ez.IDZonaPrecio  = b.IDZonaPrecio 
+        INNER JOIN ZonasRecinto z on z.IDZonasRecinto = ez.IDZonasRecinto 
+        WHERE o.IDUsuario  = ?
+        ORDER BY o.FechaCompra  DESC, b.IDBoleto
+        `,[idUsuario] );
+        return resultado;
+}
+
+//QUERY PARA OBTENER LOS BOLETOS DEVUELTOS EN CASO DE TENERLOS
+async function obtenerDevolucionesUsuario(idUsuario) {
+    const [resultado] = await conexion.query(`
+        SELECT
+        b.CodigoAlfanumerico  as Codigo,
+        e.Titulo as Evento,
+        dv.FechaDevolucion,
+        dv.Motivo,
+        dv.MontoReembolsado,
+        dv.Estado
+        FROM Devoluciones dv
+        INNER JOIN DetalleOrden dt ON dt.IDDetalleOrden = dv.IDDetalleOrden
+        INNER JOIN Orden o ON o.IDOrden = dt.IDOrden
+        INNER JOIN Boletos b on b.IDBoleto = dt.IDBoleto
+        INNER JOIN Evento e on e.IDEvento = b.IDEvento
+        WHERE o.IDUsuario = ?
+        ORDER BY dv.FechaDevolucion DESC
+        `, [idUsuario]);
+        return resultado;
+}
+//PARA MOSTRAR LOS CLIENTE EN EL CUADRO JUNTO AL BOTON VER
+async function obtenerListaClientes() {
+    const [resultado] = await conexion.query(`
+        SELECT U.IDUsuario,
+               CONCAT_WS(' ', U.PNombre, U.SNombre, U.PApellido, U.SApellido) AS Nombre,
+               U.Correo
+        FROM Usuario U
+        INNER JOIN TipoUsuario TU ON TU.IDTipoUsuario = U.IDTipoUsuario
+        WHERE TU.Nombre = 'Cliente'
+        ORDER BY U.IDUsuario
+    `);
+    return resultado;
+}
+
+
 module.exports = {
     obtenerAdministrador,obtenerIngresos,obtenerBoletosVendidos,obtenerEventosActivos,
     obtenerClientes,obtenerProximosEventos,obtenerIngresosPorEvento,obtenerOcupacionPorZona,
-    obtenerEventosMasVendidos
+    obtenerEventosMasVendidos, obtenerUsuarioDetalle, obtenerTicketsUsuario, obtenerDevolucionesUsuario,
+    obtenerListaClientes
 };
+
