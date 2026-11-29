@@ -523,3 +523,49 @@ section {
         justify-content: center;
     }
 }
+/* --- P03: historial de eventos y devoluciones --- */
+.profile-card-wide {
+    grid-column: 1 / -1;
+}
+
+.history-item {
+    border-left-color: #4ade80;
+}
+
+.history-item.no-asistido {
+    border-left-color: #6b7280;
+}
+
+.history-item .ticket-event-name {
+    margin-top: 0.6rem;
+}
+
+.history-boletos {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.history-boleto {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+}
+
+.badge-status.expired {
+    background-color: rgba(107, 114, 128, 0.2);
+    color: #d1d5db;
+}
+
+.history-subtitle {
+    margin: 1.8rem 0 1rem 0;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.history-subtitle i {
+    color: var(--theme-blue);
+}
