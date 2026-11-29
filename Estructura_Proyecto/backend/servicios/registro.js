@@ -3,6 +3,7 @@ const {
     obtenerUsuarioPorCorreo,
     insertarUsuario
 } = require('../queries/usuariosQ');
+
 const registrarUsuario = async (datos) => {
     // valida campos obligatorios
     if (
@@ -58,34 +59,44 @@ if (!validarFechaNacimiento(datos.fechaNacimiento)) {
         idUsuario: idUsuario
     };
 };
+
 function validarFechaNacimiento(fecha) {
     if (!fecha || typeof fecha !== 'string') {
+        return false;
+    }
+
+    const partes = fecha.split('-');
+    if (partes.length !== 3) {
+        return false;
+    }
+
+    const anio = Number(partes[0]);
+    const mes = Number(partes[1]);
+    const dia = Number(partes[2]);
+
+    if (!Number.isInteger(anio) || !Number.isInteger(mes) || !Number.isInteger(dia)) {
         return false;
     }
 
     const nacimiento = new Date(`${fecha}T00:00:00`);
     const hoy = new Date();
 
-    // Comprobar que la fecha sea válida
-    if (Number.isNaN(nacimiento.getTime())) {
-        return false;
-    }
+    //comprobar que la fecha sea válida y exista
 
- // comprobar que la fecha realmente exista
     if (
-        fechaValidada.getFullYear() !== anio ||
-        fechaValidada.getMonth() !== mes - 1 ||
-        fechaValidada.getDate() !== dia
-    ) {
+        Number.isNaN(nacimiento.getTime()) ||
+        nacimiento.getFullYear() !== anio ||
+        nacimiento.getMonth() !== mes - 1 ||
+        nacimiento.getDate() !== dia ) {
         return false;
     }
 
-    // No permitir fechas futuras
+    //no permitir fechas futuras
     if (nacimiento > hoy) {
         return false;
     }
 
-    // Calcular edad
+    //calcular edad exacta
     let edad = hoy.getFullYear() - nacimiento.getFullYear();
 
     const noHaCumplidoAnios =
@@ -99,4 +110,5 @@ function validarFechaNacimiento(fecha) {
 
     return edad >= 16;
 }
-module.exports = { registrarUsuario,validarFechaNacimiento };
+
+module.exports = { registrarUsuario, validarFechaNacimiento };
