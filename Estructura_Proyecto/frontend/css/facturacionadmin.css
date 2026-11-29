@@ -1,0 +1,255 @@
+
+/* pestañas de facturacion */
+
+.facturacion-tabs {
+    display: flex;
+    gap: 25px;
+    border-bottom: 1px solid #343a40;
+    margin-bottom: 25px;
+}
+
+.facturacion-tabs .nav-link {
+    background: transparent;
+    color: var(--theme-muted);
+    border: none;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    padding: 12px 18px;
+    font-size: 0.95rem;
+    font-weight: 500;
+}
+
+.facturacion-tabs .nav-link i {
+    margin-right: 7px;
+}
+
+.facturacion-tabs .nav-link:hover {
+    color: var(--theme-white);
+}
+
+.facturacion-tabs .nav-link.active {
+    color: var(--theme-blue);
+    background: transparent;
+    border-bottom-color: var(--theme-blue);
+}
+
+
+/* buscadores y filtros */
+
+.facturacion-filtros {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.facturacion-filtros .search-container {
+    flex: 1;
+    min-width: 200px;
+    max-width: none;
+    margin-bottom: 0;
+}
+
+.facturacion-filtros .form-control,
+.facturacion-filtros .form-select {
+    background-color: var(--theme-light-gray);
+    color: var(--theme-white);
+    border: 1px solid #343a40;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    min-height: 43px;
+    color-scheme: dark;
+}
+
+.facturacion-filtros .form-select {
+    width: auto;
+    padding-right: 35px;
+    --bs-form-select-bg-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%239ca3af' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+.facturacion-filtros .form-control:focus,
+.facturacion-filtros .form-select:focus {
+    border-color: var(--theme-blue);
+    box-shadow: none;
+}
+
+.filtro-fecha label {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--theme-muted);
+    margin-bottom: 5px;
+}
+
+
+/* botones de la tabla */
+
+.facturacion-acciones {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+
+/* estados de las facturas y devoluciones */
+
+.facturacion-estado {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.facturacion-estado.aprobado {
+    color: #39d875;
+    background-color: rgba(25, 135, 84, 0.2);
+}
+
+.facturacion-estado.pendiente {
+    color: var(--theme-yellow);
+    background-color: rgba(255, 194, 0, 0.12);
+}
+
+.facturacion-estado.rechazado {
+    color: var(--theme-red);
+    background-color: rgba(220, 53, 69, 0.15);
+}
+
+
+/* total de facturas y paginacion */
+
+.facturacion-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.facturacion-total {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    font-size: 0.85rem;
+    color: var(--theme-muted);
+}
+
+.facturacion-total strong {
+    color: var(--theme-white);
+    margin-left: 5px;
+}
+
+
+/* detalles de las compras y devoluciones */
+
+.facturacion-detalles {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.facturacion-detalles > div {
+    background-color: var(--theme-light-gray);
+    border: 1px solid #343a40;
+    border-radius: 8px;
+    padding: 12px 15px;
+}
+
+.facturacion-detalles span {
+    display: block;
+    color: var(--theme-muted);
+    font-size: 0.8rem;
+    margin-bottom: 5px;
+}
+
+.facturacion-detalles strong {
+    font-size: 0.95rem;
+    font-weight: 500;
+}
+
+.facturacion-subtitulo {
+    margin-top: 25px;
+    margin-bottom: 15px;
+    font-weight: 600;
+}
+
+.resumen-pago {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px;
+    margin-top: 20px;
+    background-color: var(--theme-light-gray);
+    border: 1px solid #343a40;
+    border-radius: 8px;
+}
+
+.resumen-pago strong {
+    color: var(--theme-blue);
+    font-size: 1.2rem;
+}
+
+
+/* devoluciones */
+
+.motivo-devolucion {
+    background-color: var(--theme-light-gray);
+    border: 1px solid #343a40;
+    border-radius: 8px;
+    padding: 15px;
+    font-size: 0.9rem;
+}
+
+.facturacion-nota {
+    font-size: 0.85rem;
+    color: var(--theme-muted);
+    margin-top: 15px;
+    margin-bottom: 0;
+}
+
+.confirmacion-icono {
+    width: 65px;
+    height: 65px;
+    background-color: rgba(25, 135, 84, 0.2);
+    color: #39d875;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 25px;
+    margin: 0 auto 20px;
+}
+
+
+/* ajustes para pantallas pequeñas */
+
+@media (max-width: 768px) {
+    .facturacion-tabs {
+        gap: 5px;
+    }
+
+    .facturacion-tabs .nav-link {
+        padding: 10px;
+        font-size: 0.8rem;
+    }
+
+    .facturacion-filtros .search-container {
+        flex-basis: 100%;
+    }
+
+    .facturacion-detalles {
+        grid-template-columns: 1fr;
+    }
+
+    .facturacion-footer {
+        justify-content: flex-end;
+    }
+
+    .facturacion-total {
+        width: 100%;
+    }
+}
