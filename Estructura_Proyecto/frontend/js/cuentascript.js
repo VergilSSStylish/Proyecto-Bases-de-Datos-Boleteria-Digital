@@ -274,7 +274,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById('btn-logout').addEventListener('click', async () => {
         await api('/cuenta/logout', { method: 'POST' });
         localStorage.removeItem('token');
-        location.href = 'login.html';
+        location.href = 'index.html';
     });
 
     // Al cargar la página SIEMPRE PASARA ESO
