@@ -1,7 +1,7 @@
 const DESTINOS = {//aun no están esas pantallas
     'Administrador': 'dashboard.html', 
     //'Taquilla': 'taquilla.html',
-    //'Validador': 'puerta/checkin.html',
+    'Validador': 'checkin.html',
     'Cliente': 'eventos.html'
 };
 module.exports = DESTINOS;

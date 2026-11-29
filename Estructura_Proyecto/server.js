@@ -14,6 +14,7 @@ const cuentasRoutes = require('./backend/routes/cuenta.js');
 const ticketsRoutes = require('./backend/routes/tickets.js');
 const carritoRoutes = require('./backend/routes/carrito.js');
 const adminRoutes = require('./backend/routes/admin.js');
+const puertaRouter = require('./backend/routes/puerta.js');
 
 app.use(cors({
     origin: [
@@ -39,6 +40,8 @@ app.use('/api/cuenta', cuentasRoutes);
 app.use('/api/tickets', ticketsRoutes);
 app.use('/api/carrito', carritoRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/puerta', puertaRouter)
+
 
 const PORT = 3000;
 

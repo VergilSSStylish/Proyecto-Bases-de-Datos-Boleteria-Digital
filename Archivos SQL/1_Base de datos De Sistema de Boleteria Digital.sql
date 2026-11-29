@@ -1,7 +1,7 @@
 CREATE DATABASE Proyecto_basedeDatos;
 USE Proyecto_basedeDatos;
 
--- TABLAS INDEPENDIENTES
+
 CREATE TABLE TipoUsuario(
 IDTipoUsuario       INT NOT NULL PRIMARY KEY AUTO_INCREMENT,
 Nombre              VARCHAR(100) NOT NULL,
@@ -54,13 +54,10 @@ IDConfiguracionEdades     INT NOT NULL PRIMARY KEY AUTO_INCREMENT,
 NombreRango         VARCHAR(50) NOT NULL,
 EdadMinima          INT NOT NULL,
 EdadMaxima          INT,
-
--- RESTRICCIONES
 CONSTRAINT checkEdadMinima CHECK(EdadMinima >= 0),
 CONSTRAINT checkEdadMaxima CHECK(EdadMaxima >= 0)
 )ENGINE=InnoDB;
 
--- Nivel 2
 CREATE TABLE Municipio (
     IDMunicipio INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     Nombre VARCHAR(100) NOT NULL,
@@ -93,8 +90,6 @@ CREATE TABLE TipoDescuento (
     CONSTRAINT fk_Tipos_Edades FOREIGN KEY (IdConfiguracionEdades) REFERENCES ConfiguracionEdades (IdConfiguracionEdades)
 ) ENGINE=InnoDB;
 
--- NIVEL 3 --
-
 CREATE TABLE Direccion (
     IDDireccion INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     Colonia VARCHAR(50) NOT NULL,
@@ -104,8 +99,6 @@ CREATE TABLE Direccion (
     IDMunicipio INT NOT NULL,
     CONSTRAINT fk_Direccion_Municipio FOREIGN KEY (IDMunicipio) REFERENCES Municipio (IDMunicipio)
 ) ENGINE=InnoDB;
-
-
 
 CREATE TABLE Tarjeta (
     IDTarjeta INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -126,7 +119,6 @@ CREATE TABLE Carrito (
     CONSTRAINT fk_Carrito_Usuario FOREIGN KEY (IDUsuario) REFERENCES Usuario (IDUsuario)
 ) ENGINE=InnoDB;
 
--- nivel 4
 CREATE TABLE Empresa (
     IDEmpresa INT AUTO_INCREMENT NOT NULL PRIMARY KEY,
     Nombre VARCHAR(100) NOT NULL,
@@ -145,7 +137,6 @@ CREATE TABLE Recinto (
     CapacidadTotal INT NOT NULL,
     Estado INT NOT NULL,
     CONSTRAINT fk_Recinto_Direccion FOREIGN KEY (IDDireccion) REFERENCES Direccion(IDDireccion),
-    -- RESTRICCIONES
     CONSTRAINT checkCapacidadTotal CHECK(CapacidadTotal>0)
 )ENGINE=InnoDB;
 
@@ -176,7 +167,6 @@ CREATE TABLE ConfiguracionSAR(
     Activo BOOLEAN NOT NULL DEFAULT TRUE,
     CONSTRAINT fk_Municipio FOREIGN KEY (IDMunicipio) REFERENCES Municipio(IDMunicipio),
     CONSTRAINT fk_Empresa FOREIGN KEY (IDEmpresa) REFERENCES Empresa(IDEmpresa),
-    -- RESTRICCIONES
     CONSTRAINT CHKRango CHECK (RangoFinal >= RangoInicial)
     
 )ENGINE=InnoDB;
@@ -190,14 +180,15 @@ CREATE TABLE Evento(
     Fecha DATE NOT NULL,
     HoraInicio TIME NOT NULL,
     HoraFin TIME NOT NULL,
+    HoraIngreso TIME NOT NULL DEFAULT '00:00:00',   -- apertura de puerta (la asigna el administrador)
     IDRecinto INT NOT NULL,
     codVestimenta VARCHAR(100) NULL,
     RutaImagen VARCHAR(200) NOT NULL,
     PermiteAcompanante BOOLEAN NOT NULL,
     MaxAcompanantes INT NULL,
     CONSTRAINT Fk_RecintoEvento FOREIGN KEY (IDRecinto) REFERENCES Recinto(IDRecinto),
-    -- RESTRICCIONS
-    CONSTRAINT checkMaxAcompanantes CHECK(MaxAcompanantes>=0)
+    CONSTRAINT checkMaxAcompanantes CHECK(MaxAcompanantes>=0),
+    CONSTRAINT checkHoraIngreso CHECK (HoraIngreso <= HoraInicio)   -- la puerta abre antes de empezar
 )ENGINE=InnoDB;
 
 CREATE TABLE AsignacionCapacidad(
@@ -207,7 +198,6 @@ CREATE TABLE AsignacionCapacidad(
     IDZonasRecinto INT NOT NULL,
     CONSTRAINT fk_Recinto_Asignacion FOREIGN KEY (IDRecinto) REFERENCES Recinto(IDRecinto),
     CONSTRAINT fk_Capacidad_ZonaRecinto FOREIGN KEY (IDZonasRecinto) REFERENCES ZonasRecinto(IDZonasRecinto),
-    -- RESTRICCIONES
     CONSTRAINT checkCapacidadAsignada CHECK(CapacidadAsignada>=0)
 )ENGINE=InnoDB;
 
@@ -218,11 +208,9 @@ CREATE TABLE Pago(
     Monto DECIMAL(10,2) NOT NULL,
     EstadoPago INT NOT NULL,
     CONSTRAINT fk_Orden FOREIGN KEY (IDOrden) REFERENCES Orden(IDOrden),
-    -- RESTRICCIONES
     CONSTRAINT checkMonto CHECK(Monto>=0)
 )ENGINE=InnoDB;
 
--- nivel 6 
 CREATE TABLE DetalleCategoria(
     IDDetalleCategoria INT AUTO_INCREMENT NOT NULL PRIMARY KEY,
     IDCategoriaEventos INT NOT NULL,
@@ -239,7 +227,6 @@ CREATE TABLE EventoxZonaPrecio(
     CupoDisponible INT NOT NULL,
     CONSTRAINT fk_EventoXZonaPrecio_ZonaRecinto FOREIGN KEY (IDZonasRecinto) REFERENCES ZonasRecinto(IDZonasRecinto),
     CONSTRAINT fk_EventoXZonaPrecio_Evento FOREIGN KEY (IDEvento) REFERENCES Evento(IDEvento),
-    -- RESTRICCIONES
     CONSTRAINT checkPrecio CHECK(Precio>=0)
 )ENGINE=InnoDB;
 
@@ -262,7 +249,6 @@ CREATE TABLE Factura (
     CONSTRAINT fk_Factura_Usuario FOREIGN KEY (IDUsuario) REFERENCES Usuario(IDUsuario),
     CONSTRAINT fk_Factura_ConfigSAR FOREIGN KEY (IDConfigSAR) REFERENCES ConfiguracionSAR(IDConfigSAR),
     CONSTRAINT fk_Factura_Orden FOREIGN KEY (IDOrden) REFERENCES Orden(IDOrden),
-    -- RESTRICCIONES
     CONSTRAINT checkSubtotal CHECK(Subtotal>=0),
     CONSTRAINT checkTotalDescuento CHECK(TotalDescuento>=0),
     CONSTRAINT checkTotal CHECK(Total>=0),
@@ -282,7 +268,6 @@ CREATE TABLE DetallePago(
     CONSTRAINT fk_DetallePago_Tarjeta FOREIGN KEY (IDTarjeta) REFERENCES Tarjeta(IDTarjeta),
     CONSTRAINT fk_DetallePago_Pago FOREIGN KEY (IDPago) REFERENCES Pago(IDPago),
     CONSTRAINT fk_DetallePago_MetodoPago FOREIGN KEY (IDMetodoPago) REFERENCES MetodoPago(IDMetodoPago),
-    -- RESTRICCIONES
     CONSTRAINT checkMonto2 CHECK(Monto>=0)
 )ENGINE=InnoDB;
 
@@ -296,7 +281,11 @@ CREATE TABLE Boletos (
     IDEstadoBoleto INT NOT NULL,
     IDBoletoTitular INT NULL,
     IDEvento INT NOT NULL,
+    FechaCanje DATETIME NULL,                       -- cuándo entró por la puerta
+    IDValidador INT NULL,                           -- quién lo dejó entrar
+    CONSTRAINT uq_Boletos_Codigo UNIQUE (CodigoAlfanumerico),
     CONSTRAINT fk_Boletos_Evento FOREIGN KEY (IDEvento) REFERENCES Evento(IDEvento),
+    CONSTRAINT fk_Boletos_Validador FOREIGN KEY (IDValidador) REFERENCES Usuario(IDUsuario),
     CONSTRAINT fk_Boletos_Titular FOREIGN KEY (IDBoletoTitular) REFERENCES Boletos(IDBoleto),
     CONSTRAINT fk_Boleto_Estado FOREIGN KEY (IDEstadoBoleto) REFERENCES EstadoBoleto(IDEstadoBoleto),
     CONSTRAINT fk_Boleto_ZonaPrecio FOREIGN KEY (IDZonaPrecio) REFERENCES EventoxZonaPrecio(IDZonaPrecio)
@@ -323,7 +312,6 @@ CREATE TABLE DetalleOrden(
     CONSTRAINT fk_Detalle_Orden FOREIGN KEY(IDOrden) REFERENCES orden(IDOrden),
     CONSTRAINT fk_Detalle_Boleto FOREIGN KEY (IDBoleto) REFERENCES Boletos(IDBoleto),
     CONSTRAINT fk_Detalle_TipoDescuento FOREIGN KEY (IDTipoDescuento) REFERENCES TipoDescuento(IDTipoDescuento),
-    -- RESTRICCIONES
     CONSTRAINT checkmontodescuento CHECK(MontoDescuento>=0),
     CONSTRAINT checkSubtotaldetalleorden CHECK(Subtotal>=0)
 )ENGINE=InnoDB;
@@ -345,12 +333,13 @@ CREATE TABLE DetalleFactura (
 
 CREATE TABLE Devoluciones(
     IDDevoluciones INT AUTO_INCREMENT PRIMARY KEY NOT NULL,
-    IDDetalleOrden INT,
+    IDDetalleOrden INT NOT NULL UNIQUE,
     FechaDevolucion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     Motivo VARCHAR(500) NOT NULL,
     MontoReembolsado DECIMAL(10,2) NOT NULL,
     Estado INT NOT NULL,
     CONSTRAINT fk_Devoluciones_DetalleOrden FOREIGN KEY (IDDetalleOrden) REFERENCES DetalleOrden(IDDetalleOrden),
-    -- RESTRICCIONES
-    CONSTRAINT checkMontoReembolsado CHECK(MontoReembolsado>=0)
+    CONSTRAINT checkMontoReembolsado CHECK(MontoReembolsado>=0),
+    CONSTRAINT checkMotivo CHECK (CHAR_LENGTH(TRIM(Motivo)) > 0),      -- el motivo no puede ir vacío
+    CONSTRAINT checkEstadoDevolucion CHECK (Estado IN (1, 2, 3))      -- 1 Pendiente, 2 Aprobada, 3 Rechazada
 )ENGINE=InnoDB;

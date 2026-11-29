@@ -4,35 +4,15 @@ const urlRedireccion = parametrosLogin.get("redirect");
 const tokenGuardado = localStorage.getItem("token");
 if (tokenGuardado) {
     document.body.style.visibility = "hidden";
-    fetch("http://127.0.0.1:3000/api/cuenta/perfil", {
-        headers: {
-            "Authorization": `Bearer ${tokenGuardado}`
-        }
-    })
-    .then(async respuesta => {
-        if (!respuesta.ok) {
-            localStorage.removeItem("token");
-            document.body.style.visibility = "";
-            return;
-        }
-
-        const resultado = await respuesta.json();
-
-        const rol = resultado.usuario?.Rol;
-
-        const destinos = {
-            Administrador: "dashboard.html",
-            Cliente: "eventos.html"
-        };
-
-        const destino = destinos[rol] || "eventos.html";
-
-        window.location.replace(destino);
-    })
-    .catch(error => {
-        console.error("Error al verificar la sesión:", error);
+    fetch("http://127.0.0.1:3000/api/cuenta/perfil", { headers: { "Authorization": `Bearer ${tokenGuardado}`} })
+    .then(r => {
+        const tipo = JSON.parse(atob(tokenGuardado.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).tipo;
+        const pagina = { Administrador: "dashboard.html", Validador: "checkin.html" } [tipo] || "cuenta.html";
+        if (r.ok) return window.location.replace(pagina);
+        localStorage.removeItem("token");
         document.body.style.visibility = "";
-    });
+    })
+    .catch(() => { document.body.style.visibility = "";});
 }
 
 function mostrarLogin() {

@@ -1,6 +1,3 @@
--- POBLACION DE PRUEBA PARA Proyecto_basedeDatos
--- Ejecutar DESPUES de crear todas las tablas y sobre una base de datos vacia.
--- Datos ficticios. No usar datos de tarjetas ni credenciales reales.
 USE Proyecto_basedeDatos;
 SET NAMES utf8mb4;
 
@@ -81,21 +78,21 @@ INSERT INTO TipoDescuento (Nombre, Descuento, IdConfiguracionEdades) VALUES
     ('Promoción especial', 5.0, 1);
 
 INSERT INTO Usuario (PNombre, SNombre, PApellido, SApellido, Telefono, Correo, FechaNac, Genero, RTN, FechaReg, PasswordEncriptado, IDTipoUsuario) VALUES
-    ('Ana', NULL, 'López', 'Hernández', '999100001', 'usuario1@ejemplo.test', '1992-02-15', 'F', NULL, '2026-02-01', 'HASH_DE_PRUEBA_NO_VALIDO', 1),
-    ('Carlos', NULL, 'Méndez', 'García', '999100002', 'usuario2@ejemplo.test', '1993-03-15', 'M', NULL, '2026-03-01', 'HASH_DE_PRUEBA_NO_VALIDO', 2),
-    ('María', NULL, 'Pineda', 'Hernández', '999100003', 'usuario3@ejemplo.test', '1994-04-15', 'F', NULL, '2026-04-01', 'HASH_DE_PRUEBA_NO_VALIDO', 3),
-    ( 'Sofía', NULL, 'Reyes', 'García', '999100004', 'usuario4@ejemplo.test', '1995-05-15', 'M', NULL, '2026-05-01', 'HASH_DE_PRUEBA_NO_VALIDO', 4),
+    ('Ana', NULL, 'López', 'Hernández', '999100001', 'usuario1@ejemplo.test', '1992-02-15', 'F', NULL, '2026-02-01', '$2b$10$8cKvl3ZeChTsQlF1eD5ifODRAg7lkqdZBd0obaJrDZl8wcWqczUxi', 1),
+    ('Carlos', NULL, 'Méndez', 'García', '999100002', 'usuario2@ejemplo.test', '1993-03-15', 'M', NULL, '2026-03-01', '$2b$10$8cKvl3ZeChTsQlF1eD5ifODRAg7lkqdZBd0obaJrDZl8wcWqczUxi', 2),
+    ('María', NULL, 'Pineda', 'Hernández', '999100003', 'usuario3@ejemplo.test', '1994-04-15', 'F', NULL, '2026-04-01', '$2b$10$8cKvl3ZeChTsQlF1eD5ifODRAg7lkqdZBd0obaJrDZl8wcWqczUxi', 3),
+    ( 'Sofía', NULL, 'Reyes', 'García', '999100004', 'usuario4@ejemplo.test', '1995-05-15', 'M', NULL, '2026-05-01', '$2b$10$8cKvl3ZeChTsQlF1eD5ifODRAg7lkqdZBd0obaJrDZl8wcWqczUxi', 4),
     ('Daniel', NULL, 'Castillo', 'Hernández', '999100005', 'usuario5@ejemplo.test', '1996-06-15', 'F', NULL, '2026-06-01', '$2b$10$8cKvl3ZeChTsQlF1eD5ifODRAg7lkqdZBd0obaJrDZl8wcWqczUxi', 4),
-    ( 'Valeria', NULL, 'Flores', 'García', '999100006', 'usuario6@ejemplo.test', '1997-07-15', 'M', NULL, '2026-07-01', 'HASH_DE_PRUEBA_NO_VALIDO', 4),
-    ( 'José', NULL, 'Mejía', 'Hernández', '999100007', 'usuario7@ejemplo.test', '1998-08-15', 'F', NULL, '2026-08-01', 'HASH_DE_PRUEBA_NO_VALIDO', 4),
-    ( 'Camila', NULL, 'Cruz', 'García', '999100008', 'usuario8@ejemplo.test', '1999-09-15', 'M', NULL, '2026-09-01', 'HASH_DE_PRUEBA_NO_VALIDO', 4),
-    ('Andrés', NULL, 'Rivera', 'Hernández', '999100009', 'usuario9@ejemplo.test', '1991-01-15', 'F', NULL, '2026-10-01', 'HASH_DE_PRUEBA_NO_VALIDO', 4),
-    ( 'Lucía', NULL, 'Paz', 'García', '999100010', 'usuario10@ejemplo.test', '1992-02-15', 'M', NULL, '2026-11-01', 'HASH_DE_PRUEBA_NO_VALIDO', 4),
-    ( 'Mateo', NULL, 'Molina', 'Hernández', '999100011', 'usuario11@ejemplo.test', '1993-03-15', 'F', NULL, '2026-01-01', 'HASH_DE_PRUEBA_NO_VALIDO', 4),
-    ( 'Isabella', NULL, 'Vargas', 'García', '999100012', 'usuario12@ejemplo.test', '1994-04-15', 'M', NULL, '2026-02-01', 'HASH_DE_PRUEBA_NO_VALIDO', 4),
-    ( 'David', NULL, 'Díaz', 'Hernández', '999100013', 'usuario13@ejemplo.test', '1995-05-15', 'F', NULL, '2026-03-01', 'HASH_DE_PRUEBA_NO_VALIDO', 4),
-    ( 'Gabriela', NULL, 'Ramos', 'García', '999100014', 'usuario14@ejemplo.test', '1996-06-15', 'M', NULL, '2026-04-01', 'HASH_DE_PRUEBA_NO_VALIDO', 4),
-    ( 'Samuel', NULL, 'Aguilar', 'Hernández', '999100015', 'usuario15@ejemplo.test', '1997-07-15', 'F', NULL, '2026-05-01', 'HASH_DE_PRUEBA_NO_VALIDO', 4);
+    ( 'Valeria', NULL, 'Flores', 'García', '999100006', 'usuario6@ejemplo.test', '1997-07-15', 'M', NULL, '2026-07-01', '$2b$10$8cKvl3ZeChTsQlF1eD5ifODRAg7lkqdZBd0obaJrDZl8wcWqczUxi', 4),
+    ( 'José', NULL, 'Mejía', 'Hernández', '999100007', 'usuario7@ejemplo.test', '1998-08-15', 'F', NULL, '2026-08-01', '$2b$10$8cKvl3ZeChTsQlF1eD5ifODRAg7lkqdZBd0obaJrDZl8wcWqczUxi', 4),
+    ( 'Camila', NULL, 'Cruz', 'García', '999100008', 'usuario8@ejemplo.test', '1999-09-15', 'M', NULL, '2026-09-01', '$2b$10$8cKvl3ZeChTsQlF1eD5ifODRAg7lkqdZBd0obaJrDZl8wcWqczUxi', 4),
+    ('Andrés', NULL, 'Rivera', 'Hernández', '999100009', 'usuario9@ejemplo.test', '1991-01-15', 'F', NULL, '2026-10-01', '$2b$10$8cKvl3ZeChTsQlF1eD5ifODRAg7lkqdZBd0obaJrDZl8wcWqczUxi', 4),
+    ( 'Lucía', NULL, 'Paz', 'García', '999100010', 'usuario10@ejemplo.test', '1992-02-15', 'M', NULL, '2026-11-01', '$2b$10$8cKvl3ZeChTsQlF1eD5ifODRAg7lkqdZBd0obaJrDZl8wcWqczUxi', 4),
+    ( 'Mateo', NULL, 'Molina', 'Hernández', '999100011', 'usuario11@ejemplo.test', '1993-03-15', 'F', NULL, '2026-01-01', '$2b$10$8cKvl3ZeChTsQlF1eD5ifODRAg7lkqdZBd0obaJrDZl8wcWqczUxi', 4),
+    ( 'Isabella', NULL, 'Vargas', 'García', '999100012', 'usuario12@ejemplo.test', '1994-04-15', 'M', NULL, '2026-02-01', '$2b$10$8cKvl3ZeChTsQlF1eD5ifODRAg7lkqdZBd0obaJrDZl8wcWqczUxi', 4),
+    ( 'David', NULL, 'Díaz', 'Hernández', '999100013', 'usuario13@ejemplo.test', '1995-05-15', 'F', NULL, '2026-03-01', '$2b$10$8cKvl3ZeChTsQlF1eD5ifODRAg7lkqdZBd0obaJrDZl8wcWqczUxi', 4),
+    ( 'Gabriela', NULL, 'Ramos', 'García', '999100014', 'usuario14@ejemplo.test', '1996-06-15', 'M', NULL, '2026-04-01', '$2b$10$8cKvl3ZeChTsQlF1eD5ifODRAg7lkqdZBd0obaJrDZl8wcWqczUxi', 4),
+    ( 'Samuel', NULL, 'Aguilar', 'Hernández', '999100015', 'usuario15@ejemplo.test', '1997-07-15', 'F', NULL, '2026-05-01', '$2b$10$8cKvl3ZeChTsQlF1eD5ifODRAg7lkqdZBd0obaJrDZl8wcWqczUxi', 4);
 select * from usuario;
 INSERT INTO Direccion (Colonia, Calle, Referencia, RutaImagen, IDMunicipio) VALUES
     ('Colonia Palmira', 'Avenida República', 'Frente a la plaza', NULL, 1),
@@ -461,10 +458,6 @@ INSERT INTO DetalleOrden ( IDBoleto, IDTipoDescuento, IDOrden, MontoDescuento, S
     ( 59, 1, 12, 0, 1200),
     ( 60, 2, 12, 75.0, 675.0);
    
--- SELECT * from detalleorden;
- -- SET FOREIGN_KEY_CHECKS = 0;
- -- TRUNCATE TABLE DetalleOrden; --
--- SET FOREIGN_KEY_CHECKS = 1; --
 INSERT INTO Pago ( IDOrden, FechaPago, Monto, EstadoPago) VALUES
     ( 1, '2026-02-02', 4175.0, 1),
     ( 2, '2026-03-02', 4175.0, 1),
@@ -583,16 +576,133 @@ INSERT INTO Devoluciones ( IDDetalleOrden, FechaDevolucion, Motivo, MontoReembol
     ( 5, '2026-11-10 14:00:00', 'Devolución de prueba por cambio de planes', 350.0, 1),
     ( 20, '2026-11-12 16:30:00', 'Solicitud de devolución de prueba', 750.0, 2);
 
--- CONSULTAS PARA COMPROBAR LAS VISTAS
--- SELECT * FROM vw_DireccionesRecintos;
--- SELECT * FROM vw_CarteleraEventos ORDER BY Fecha, HoraInicio;
--- SELECT * FROM vw_TaquillaOcupacion;
--- SELECT * FROM Vista_EventosMasVendidos ORDER BY TotalBoletosVendidos DESC LIMIT 5;
--- SELECT * FROM vw_IngresosPorEvento ORDER BY IngresosTotales DESC;
 
--- NOTAS:
--- 1) Los IDRol se cargan como valores de prueba porque en el DDL compartido
---    no aparece una tabla Roles ni una clave foránea para IDRol.
--- 2) Los valores de PAN/CVV y PasswordEncriptado son ficticios de prueba.
--- 3) En este conjunto cada orden pagada corresponde a un evento y contiene cinco boletos.
--- 4) Las filas adicionales de órdenes pendientes/canceladas sirven para probar filtros.
+
+UPDATE Devoluciones d
+  JOIN DetalleOrden o ON o.IDDetalleOrden = d.IDDetalleOrden
+   SET d.MontoReembolsado = o.Subtotal;
+
+-- La devolución aprobada del boleto 20 se aplica: vuelve su cupo y el boleto se anula
+UPDATE EventoxZonaPrecio SET CupoDisponible = CupoDisponible + 1 WHERE IDZonaPrecio = 11;
+UPDATE Boletos SET IDEstadoBoleto = 4 WHERE IDBoleto = 20;            -- 4 = Anulado
+
+-- B. Casos de prueba para Sofía (usuario4@ejemplo.test, contraseña Prueba123, orden 1)
+UPDATE Usuario
+   SET PasswordEncriptado = '$2b$10$gm3n/NArxwQXf11JtPVbxe1mDFZCE9a3LGKXqgin3EvspJlXyoSHu'
+ WHERE Correo = 'usuario4@ejemplo.test';
+
+-- Utilizado: el boleto VIP 4 ya entró al evento
+UPDATE Boletos SET IDEstadoBoleto = 3 WHERE IDBoleto = 4;             -- 3 = Canjeado
+
+-- Cancelado: devolución aprobada del boleto General 3 (con su cupo devuelto)
+INSERT INTO Devoluciones (IDDetalleOrden, Motivo, MontoReembolsado, Estado)
+SELECT IDDetalleOrden, 'Prueba de devolución aprobada', Subtotal, 2 FROM DetalleOrden WHERE IDBoleto = 3;
+UPDATE EventoxZonaPrecio SET CupoDisponible = CupoDisponible + 1 WHERE IDZonaPrecio = 3;
+UPDATE Boletos SET IDEstadoBoleto = 4 WHERE IDBoleto = 3;
+
+-- Acompañante: el boleto VIP 1 lleva un acompañante (consume cupo y se paga)
+UPDATE Evento SET PermiteAcompanante = 1, MaxAcompanantes = 2 WHERE IDEvento = 1;
+INSERT INTO Boletos (CodigoAlfanumerico, `EsAcompañante`, `NombreAcompañante`, `DNIAcompañante`, IDZonaPrecio, IDEstadoBoleto, IDBoletoTitular, IDEvento)
+VALUES ('EV01TK006', 1, 'María López', '0801199912345', 1, 2, 1, 1);
+INSERT INTO DetalleOrden (IDBoleto, IDTipoDescuento, IDOrden, MontoDescuento, Subtotal)
+VALUES (LAST_INSERT_ID(), 1, 1, 0, 1200);
+UPDATE EventoxZonaPrecio SET CupoDisponible = CupoDisponible - 1 WHERE IDZonaPrecio = 1;
+
+-- Vencido: una compra de Sofía para un evento que ya pasó (inactivo, no sale en la cartelera)
+INSERT INTO Evento (Titulo, Descripcion, RestriccionXEdad, Estado, Fecha, HoraInicio, HoraFin, IDRecinto, codVestimenta, RutaImagen, PermiteAcompanante, MaxAcompanantes)
+VALUES ('Concierto de Otoño', 'Evento pasado para pruebas', 'Todo público', 2, '2026-10-10', '19:00:00', '22:00:00', 1, NULL, '/assets/poster prueba.jpg', 0, 0);
+SET @evento = LAST_INSERT_ID();
+INSERT INTO EventoxZonaPrecio (IDEvento, IDZonasRecinto, Precio, CupoDisponible) VALUES (@evento, 3, 350, 2999);
+SET @zona = LAST_INSERT_ID();
+INSERT INTO Carrito (IDUsuario, FechaCreacion) VALUES (4, '2026-10-01 10:00:00');
+INSERT INTO Orden (IDUsuario, FechaCompra, IDEstadoOrden, IDCarrito) VALUES (4, '2026-10-01 12:00:00', 2, LAST_INSERT_ID());
+SET @orden = LAST_INSERT_ID();
+INSERT INTO Boletos (CodigoAlfanumerico, `EsAcompañante`, `NombreAcompañante`, `DNIAcompañante`, IDZonaPrecio, IDEstadoBoleto, IDBoletoTitular, IDEvento)
+VALUES ('EVPRTK001', 0, NULL, NULL, @zona, 2, NULL, @evento);
+INSERT INTO DetalleOrden (IDBoleto, IDTipoDescuento, IDOrden, MontoDescuento, Subtotal)
+VALUES (LAST_INSERT_ID(), 1, @orden, 0, 350);
+
+-- =====================================================================
+-- Historial: devolución rechazada y evento asistido
+-- =====================================================================
+
+-- Devolución rechazada: el boleto Preferencial 2 de Sofía sigue Vendido y se puede usar
+INSERT INTO Devoluciones (IDDetalleOrden, Motivo, MontoReembolsado, Estado)
+SELECT IDDetalleOrden, 'Prueba de devolución rechazada', Subtotal, 3 FROM DetalleOrden WHERE IDBoleto = 2;
+
+-- Asistido: Sofía fue a un evento pasado con un acompañante que no llegó
+INSERT INTO Evento (Titulo, Descripcion, RestriccionXEdad, Estado, Fecha, HoraInicio, HoraFin, IDRecinto, codVestimenta, RutaImagen, PermiteAcompanante, MaxAcompanantes)
+VALUES ('Noche de Jazz', 'Evento pasado para pruebas', 'Todo público', 2, '2026-11-14', '19:00:00', '22:00:00', 5, NULL, '/assets/poster prueba.jpg', 1, 1);
+SET @evento = LAST_INSERT_ID();
+
+INSERT INTO EventoxZonaPrecio (IDEvento, IDZonasRecinto, Precio, CupoDisponible)
+VALUES (@evento, 2, 750, 268);
+SET @zona = LAST_INSERT_ID();
+
+INSERT INTO Carrito (IDUsuario, FechaCreacion) VALUES (4, '2026-11-01 10:00:00');
+SET @carrito = LAST_INSERT_ID();
+INSERT INTO Orden (IDUsuario, FechaCompra, IDEstadoOrden, IDCarrito) VALUES (4, '2026-11-01 12:00:00', 2, @carrito);
+SET @orden = LAST_INSERT_ID();
+
+-- Titular: entró (Canjeado = 3)
+INSERT INTO Boletos (CodigoAlfanumerico, `EsAcompañante`, `NombreAcompañante`, `DNIAcompañante`, IDZonaPrecio, IDEstadoBoleto, IDBoletoTitular, IDEvento)
+VALUES ('EVJZTK001', 0, NULL, NULL, @zona, 3, NULL, @evento);
+SET @titular = LAST_INSERT_ID();
+INSERT INTO DetalleOrden (IDBoleto, IDTipoDescuento, IDOrden, MontoDescuento, Subtotal)
+VALUES (@titular, 1, @orden, 0, 750);
+
+-- Acompañante: no llegó (sigue Vendido = 2, la vista lo muestra como No utilizado)
+INSERT INTO Boletos (CodigoAlfanumerico, `EsAcompañante`, `NombreAcompañante`, `DNIAcompañante`, IDZonaPrecio, IDEstadoBoleto, IDBoletoTitular, IDEvento)
+VALUES ('EVJZTK002', 1, 'Luis Reyes', '0801199854321', @zona, 2, @titular, @evento);
+INSERT INTO DetalleOrden (IDBoleto, IDTipoDescuento, IDOrden, MontoDescuento, Subtotal)
+VALUES (LAST_INSERT_ID(), 1, @orden, 0, 750);
+
+-- =====================================================================
+-- Validación en puerta: hora de ingreso y evento de hoy
+-- =====================================================================
+-- A los eventos anteriores se les abre la puerta 2 horas antes del inicio
+UPDATE Evento
+   SET HoraIngreso = SUBTIME(HoraInicio, '02:00:00')
+ WHERE HoraIngreso = '00:00:00' AND HoraInicio >= '02:00:00';
+
+-- Crea un evento para HOY (CURDATE), así la puerta se puede probar el día que se corra el script
+-- Evento de hoy: la puerta abre a las 00:00 para poder probar a cualquier hora
+INSERT INTO Evento (Titulo, Descripcion, RestriccionXEdad, Estado, Fecha, HoraInicio, HoraFin, HoraIngreso, IDRecinto, codVestimenta, RutaImagen, PermiteAcompanante, MaxAcompanantes)
+VALUES ('Prueba de Puerta', 'Evento de hoy para probar la validación', 'Todo público', 1, CURDATE(), '20:00:00', '23:59:00', '00:00:00', 1, NULL, '/assets/poster prueba.jpg', 1, 2);
+SET @evento = LAST_INSERT_ID();
+INSERT INTO EventoxZonaPrecio (IDEvento, IDZonasRecinto, Precio, CupoDisponible) VALUES (@evento, 1, 1200, 495);
+SET @zona = LAST_INSERT_ID();
+
+-- Sofía (4): titular y acompañante válidos, y un tercer boleto ya canjeado hace 30 minutos
+INSERT INTO Carrito (IDUsuario, FechaCreacion) VALUES (4, NOW() - INTERVAL 5 DAY);
+INSERT INTO Orden (IDUsuario, FechaCompra, IDEstadoOrden, IDCarrito) VALUES (4, NOW() - INTERVAL 5 DAY, 2, LAST_INSERT_ID());
+SET @orden = LAST_INSERT_ID();
+
+INSERT INTO Boletos (CodigoAlfanumerico, `EsAcompañante`, `NombreAcompañante`, `DNIAcompañante`, IDZonaPrecio, IDEstadoBoleto, IDBoletoTitular, IDEvento)
+VALUES ('PTPRTK001', 0, NULL, NULL, @zona, 2, NULL, @evento);
+SET @titular = LAST_INSERT_ID();
+INSERT INTO DetalleOrden (IDBoleto, IDTipoDescuento, IDOrden, MontoDescuento, Subtotal) VALUES (@titular, 1, @orden, 0, 1200);
+
+INSERT INTO Boletos (CodigoAlfanumerico, `EsAcompañante`, `NombreAcompañante`, `DNIAcompañante`, IDZonaPrecio, IDEstadoBoleto, IDBoletoTitular, IDEvento)
+VALUES ('PTPRTK002', 1, 'Ana Reyes', '0801200011111', @zona, 2, @titular, @evento);
+INSERT INTO DetalleOrden (IDBoleto, IDTipoDescuento, IDOrden, MontoDescuento, Subtotal) VALUES (LAST_INSERT_ID(), 1, @orden, 0, 1200);
+
+INSERT INTO Boletos (CodigoAlfanumerico, `EsAcompañante`, `NombreAcompañante`, `DNIAcompañante`, IDZonaPrecio, IDEstadoBoleto, IDBoletoTitular, IDEvento, FechaCanje, IDValidador)
+VALUES ('PTPRTK003', 0, NULL, NULL, @zona, 3, NULL, @evento, NOW() - INTERVAL 30 MINUTE, 3);
+INSERT INTO DetalleOrden (IDBoleto, IDTipoDescuento, IDOrden, MontoDescuento, Subtotal) VALUES (LAST_INSERT_ID(), 1, @orden, 0, 1200);
+
+-- Valeria (6): titular y acompañante con una devolución pendiente (la solicitud incluye a los dos)
+INSERT INTO Carrito (IDUsuario, FechaCreacion) VALUES (6, NOW() - INTERVAL 5 DAY);
+INSERT INTO Orden (IDUsuario, FechaCompra, IDEstadoOrden, IDCarrito) VALUES (6, NOW() - INTERVAL 5 DAY, 2, LAST_INSERT_ID());
+SET @orden = LAST_INSERT_ID();
+
+INSERT INTO Boletos (CodigoAlfanumerico, `EsAcompañante`, `NombreAcompañante`, `DNIAcompañante`, IDZonaPrecio, IDEstadoBoleto, IDBoletoTitular, IDEvento)
+VALUES ('PTPRTK004', 0, NULL, NULL, @zona, 2, NULL, @evento);
+SET @titular = LAST_INSERT_ID();
+INSERT INTO DetalleOrden (IDBoleto, IDTipoDescuento, IDOrden, MontoDescuento, Subtotal) VALUES (@titular, 1, @orden, 0, 1200);
+INSERT INTO Devoluciones (IDDetalleOrden, Motivo, MontoReembolsado, Estado) VALUES (LAST_INSERT_ID(), 'Prueba de devolución pendiente', 1200, 1);
+
+INSERT INTO Boletos (CodigoAlfanumerico, `EsAcompañante`, `NombreAcompañante`, `DNIAcompañante`, IDZonaPrecio, IDEstadoBoleto, IDBoletoTitular, IDEvento)
+VALUES ('PTPRTK005', 1, 'Carlos Flores', '0801199922222', @zona, 2, @titular, @evento);
+INSERT INTO DetalleOrden (IDBoleto, IDTipoDescuento, IDOrden, MontoDescuento, Subtotal) VALUES (LAST_INSERT_ID(), 1, @orden, 0, 1200);
+INSERT INTO Devoluciones (IDDetalleOrden, Motivo, MontoReembolsado, Estado) VALUES (LAST_INSERT_ID(), 'Prueba de devolución pendiente', 1200, 1);
