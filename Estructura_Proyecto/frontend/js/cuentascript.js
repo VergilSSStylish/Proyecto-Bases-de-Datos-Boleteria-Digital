@@ -113,6 +113,64 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    async function cargaHistorial() {
+        const eventos = document.getElementById('history-events-list');
+        const devoluciones = document.getElementById('history-refunds-list');
+        const resultado = await api ('/tickets/historial');
+        if (!resultado) {
+            eventos.textContent = 'No se puede cargar el historial.';
+            return;
+        }
+        const crear = (etiqueta, clase, texto) => {
+            const e = document.createElement(etiqueta);
+            e.className = clase;
+            if (texto) e.textContent = texto;
+            return e;
+        };
+        
+        const fecha = (f) => new Date(f.length === 10 ? `${f}T00:00:00` : f.replace(' ', 'T')).toLocaleDateString('es-HN', { day: 'numeric', month: 'short', year: 'numeric'});
+
+        const grupos = {};
+        resultado.historial.forEach(b => (grupos[b.IDEvento] = grupos[b.IDEvento] || []).push(b));
+        eventos.replaceChildren();
+        if (!resultado.historial.length) eventos.textContent = 'Todavia no tienes eventos pasados.';
+        Object.values(grupos).forEach(boletos => {
+            const b = boletos[0];
+            const asistido = boletos.some(x => x.Estado === 'Utilizado');
+            const tarjeta = crear('div', `purchased-ticket-item history-item${asistido ? '' : ' no-asistido'}`)
+            const principal = crear('div', 'ticket-main');
+            principal.append(
+                crear('span', `badge-status ${asistido ? 'active' : 'expired'}`, asistido ? 'Asistido' : 'No asistido'),
+                crear('h3', 'ticket-event-name', b.Titulo),
+                crear('p', 'ticket-meta', `${fecha(b.Fecha)} • ${b.NombreRecinto}`));
+            const lista = crear('div', 'history-boletos');
+            boletos.forEach(x => {
+                const fila = crear('div', 'history-boleto');
+                const quien = x.EsAcompanante ? `Acompañante: ${x.NombreAcompanante}` : 'Titular';
+                fila.append(crear('span', 'badge-zone', `${x.NombreZona} · ${quien}`),
+                    crear('span', `badge-status ${x.Estado === 'Utilizado' ? 'used' : 'expired'}`, x.Estado));
+                lista.appendChild(fila);
+            });
+            principal.appendChild(lista);
+            tarjeta.appendChild(principal);
+            eventos.appendChild(tarjeta);
+        });
+
+        devoluciones.replaceChildren();
+        if (!resultado.devoluciones.length) devoluciones.textContent = 'No tienes devoluciones.';
+        resultado.devoluciones.forEach(d => {
+            const fila = crear('div', 'payment-item');
+            const detalle = crear('div', 'payment-details');
+            const texto = crear('div', '');
+            texto.append(crear('p', 'payment-title', `${d.Titulo} · ${d.NombreZona}`),
+                crear('span', 'payment-expiry',  
+                `Reembolso L ${Number(d.MontoReembolsado).toFixed(2)} · solicitada el ${fecha(d.FechaDevolucion)}`));
+                detalle.append(crear('i', 'fa-solid fa-rotate-left payment-icon'), texto);
+                fila.appendChild(detalle);
+                devoluciones.appendChild(fila);
+        });
+    }
+
     btnCloseModal.addEventListener("click", cerrarModal);
     btnCancel.addEventListener("click", cerrarModal);
 
@@ -223,4 +281,5 @@ document.addEventListener("DOMContentLoaded", () => {
     cargarPerfil();
     cargarTarjetas();
     cargarTicketsPreview();
+    cargaHistorial();
 });

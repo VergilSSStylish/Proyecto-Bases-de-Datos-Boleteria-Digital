@@ -15,7 +15,6 @@ document.addEventListener("DOMContentLoaded", () => {
     lista.replaceChildren();                                     // quita las tarjetas de ejemplo
     const qrModal = document.getElementById("qr-modal");
     const btnCloseQr = document.getElementById("btn-close-qr-modal");
-    const filterButtons = document.querySelectorAll(".filter-btn");
     const devolucionModal = document.getElementById("devolucion-modal");
     let grupos = {};          // boletos agrupados por orden y zona
     let boletoADevolver = null;
@@ -52,7 +51,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             lista.replaceChildren();
             if (!resultado.tickets.length) {
-                lista.textContent = "No tienes tickets comprados.";
+                lista.textContent = "No tienes tickets Activos. Los eventos pasados estan en mi cuenta.";
                 return;
             }
             Object.entries(grupos).forEach(([clave, boletos]) => lista.appendChild(crearTarjeta(clave, boletos)));
@@ -67,7 +66,6 @@ document.addEventListener("DOMContentLoaded", () => {
         const tarjeta = molde.cloneNode(true);
         const hayActivos = boletos.some(x => x.Estado === "Activo");
         tarjeta.dataset.grupo = clave;
-        tarjeta.dataset.status = hayActivos ? "active" : "past";
         tarjeta.classList.toggle("past-ticket", !hayActivos);
         tarjeta.querySelector(".ticket-order-id").textContent = `Orden #${String(b.IDOrden).padStart(5, "0")}`;
         tarjeta.querySelector(".ticket-event-name").textContent = b.Titulo;
@@ -89,17 +87,6 @@ document.addEventListener("DOMContentLoaded", () => {
         return tarjeta;
     }
 
-    filterButtons.forEach(btn => {
-        btn.addEventListener("click", () => {
-            filterButtons.forEach(b => b.classList.remove("active"));
-            btn.classList.add("active");
-            const filter = btn.getAttribute("data-filter");
-            document.querySelectorAll(".purchased-ticket-item").forEach(item => {
-                const status = item.getAttribute("data-status");
-                item.style.display = (filter === "all" || status === filter) ? "flex" : "none";
-            });
-        });
-    });
 
     // "Ver entrada": muestra cada boleto del grupo; el QR solo de los activos
     lista.addEventListener("click", (e) => {
@@ -169,11 +156,19 @@ function crearItemQr(b, numero, total) {
         info.appendChild(
             etiqueta("Devolución solicitada", "devolucion-tag")
         );
+        if (Number(b.PuedeCancelarDevolucion) === 1) {
+        const cancelar = document.createElement("button");
+        cancelar.type = "button";
+        cancelar.className = "btn-devolver";
+        cancelar.textContent = "Cancelar solicitud";
+        cancelar.addEventListener("click", () => cancelarDevolucion(b));
+        info.appendChild(cancelar);
+    } 
     } else if (b.EstadoDevolucion) {
-        info.appendChild(
-            etiqueta(
-                TEXTO_DEVOLUCION[b.EstadoDevolucion],
-                "devolucion-tag"
+        info.appendChild(                           //ver interaccion
+            etiqueta(                               //ver interaccion
+                TEXTO_DEVOLUCION[b.EstadoDevolucion],//ver interaccion
+                "devolucion-tag"                     //ver interaccion
             )
         );
     }
@@ -237,6 +232,14 @@ function crearItemQr(b, numero, total) {
         cerrarModalQr();
         cargarTickets();
     });
+
+    async function cancelarDevolucion(b) {
+        if (!confirm(`¿Cancelar la solicitud de devolucion del boleto ${b.CodigoAlfanumerico}?`)) return;
+        const resultado = await api(`/devoluciones/${b.IDBoleto}`, {method: "DELETE"});
+        if (!resultado.exitoso) return alert(resultado.mensaje);
+        cerrarModalQr();
+        cargarTickets();
+    }
 
     cargarTickets();
 });

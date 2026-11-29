@@ -9,10 +9,19 @@ const obtenerTicketsUsuario = async (idUsuario) => {//se necesita crear una vist
         LEFT JOIN Devoluciones D
             ON D.IDDetalleOrden = B.IDDetalleOrden
             AND D.Estado = 1
-        WHERE B.IDUsuario = ?
-        ORDER BY B.Fecha DESC, B.IDOrden, B.IDZonaPrecio, B.IDBoleto
+        WHERE B.IDUsuario = ? AND B.Seccion = 'Tickets'
+        ORDER BY B.Fecha, B.HoraInicio, B.IDOrden, B.IDZonaPrecio, B.IDBoleto
     `, [idUsuario]);
     return resultado;
+};
+
+const obternerHistorial = async (idUsuario) => {
+        const [resultado] = await conexion.query(`
+            SELECT * FROM vw_MisBoletos
+            WHERE IDUsuario = ? AND Seccion IN ('Historial', 'Devoluciones')
+            ORDER BY Fecha DESC, IDEvento, IDBoleto
+        `, [idUsuario]);
+        return resultado;
 };
 
 // Código de un boleto propio y activo (para generar su QR); undefined si no cumple
@@ -48,4 +57,20 @@ const registrarDevoluciones = async (boletos, motivo) => {
     );
 };
 
-module.exports = { obtenerTicketsUsuario, obtenerCodigoActivo, obtenerBoletosDevolvibles, registrarDevoluciones };
+const obtenerSolicitudesCancelables = async (idUsuario, idBoleto) => {
+    const [resultado] = await conexion.query(`
+        SELECT IDBoleto, IDDetalleOrden FROM vw_MisBoletos
+        WHERE IDUsuario = ? AND PuedeCancelarDevolucion = 1 AND (IDBoleto = ? OR IDBoletoTitular = ?)
+    `, [idUsuario, idBoleto, idBoleto]);
+    return resultado;
+};
+
+const cancelarSolicitudes = async (boletos) => {
+    await conexion.query(
+        'DELETE FROM Devoluciones WHERE Estado = 1 AND IDDetalleOrden IN (?)',
+        [boletos.map(b => b.IDDetalleOrden)]
+    );
+};
+
+module.exports = { obtenerTicketsUsuario, obternerHistorial, obtenerCodigoActivo,
+                   obtenerBoletosDevolvibles, registrarDevoluciones, obtenerSolicitudesCancelables, cancelarSolicitudes};

@@ -8,8 +8,27 @@ const {
     obtenerTicketsUsuario,
     obtenerCodigoActivo,
     obtenerBoletosDevolvibles,
-    registrarDevoluciones
+    registrarDevoluciones,
+    obternerHistorial,
+    obtenerSolicitudesCancelables,
+    cancelarSolicitudes
 } = require('../queries/ticketsQ');
+
+//historial de mi cuenta
+router.get('/historial', verificarToken, async (req, res) => {
+    try {
+        const boletos = await obternerHistorial(req.usuarioId);
+        res.json({
+            exitoso: true,
+            historial: boletos.filter(b => b.Seccion === 'Historial'),
+            devoluciones: boletos.filter(b => b.Seccion === 'Devoluciones')
+        });
+    } catch (error) {
+        console.error('Error al obtener historial:', error);
+        res.status(500).json({ exitoso: false, mensaje:'Error al obtener el historial.'});
+    }
+});
+
 // obtener los tickets del usuario que inicio sesion
 router.get('/', verificarToken, async (req, res) => {
     try {
@@ -66,5 +85,21 @@ router.post('/devoluciones', verificarToken, async (req, res) => {
         res.status(500).json({ exitoso: false, mensaje: 'Error al registrar la devolución.' });
     }
 });
+
+router.delete('/devoluciones/:id', verificarToken, async(req, res) => {
+    try {
+        const boletos = await obtenerSolicitudesCancelables(req.usuarioId, req.params.id);
+        if (!boletos.some(b => b.IDBoleto == req.params.id)) {
+            return res.status(400).json( {exitoso: false, mensaje: 'Este boleto no tiene una solicitud pendiente'
+            });
+        }
+        await cancelarSolicitudes(boletos);
+        res.json({ exitoso: true, cancelados: boletos.length});
+    } catch (error) {
+        console.error('Error al cancelar devolucion', error);
+        res.status(500).json({ exitoso: false, mensaje: 'Error al cancelar la solicitud.'});
+    }
+});
+
 
 module.exports = router;
