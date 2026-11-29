@@ -169,6 +169,7 @@ const obtenerCarritoUsuario = async (idUsuario) => {
             c.IDCarrito,
             e.IDEvento,
             e.Titulo AS NombreEvento,
+            e.TipoImporte,
             e.Fecha AS FechaEvento,
             e.HoraInicio,
             rec.NombreRecinto,
@@ -187,7 +188,7 @@ const obtenerCarritoUsuario = async (idUsuario) => {
         INNER JOIN Evento e ON b.IDEvento = e.IDEvento
         INNER JOIN Recinto rec ON e.IDRecinto = rec.IDRecinto
         WHERE c.IDUsuario = ?
-        GROUP BY c.IDCarrito, e.IDEvento, e.Titulo, e.Fecha, e.HoraInicio, rec.NombreRecinto, ezp.IDZonaPrecio, zr.NombreZona, ezp.Precio
+        GROUP BY c.IDCarrito, e.IDEvento, e.Titulo, e.Fecha, e.HoraInicio, rec.NombreRecinto, ezp.IDZonaPrecio, zr.NombreZona, ezp.Precio, e.TipoImporte
         ORDER BY e.Fecha ASC, ezp.Precio DESC
     `, [idUsuario]);
 
@@ -264,11 +265,13 @@ const confirmarCompra = async (idUsuario, idTipoDescuento, idTarjeta) => {
                 c.IDCarrito,
                 r.IDReserva,
                 b.IDBoleto,
-                ezp.Precio
+                ezp.Precio,
+                e.TipoImporte
             FROM Carrito c
             INNER JOIN Reserva r ON c.IDCarrito = r.IDCarrito AND r.Estado = 1 AND r.FechaExpiracion > NOW()
             INNER JOIN Boletos b ON r.IDBoleto = b.IDBoleto AND b.IDEstadoBoleto = 5
             INNER JOIN EventoxZonaPrecio ezp ON b.IDZonaPrecio = ezp.IDZonaPrecio
+            INNER JOIN Evento e ON b.IDEvento = e.IDEvento
             WHERE c.IDUsuario = ?
             FOR UPDATE
         `, [idUsuario]);
@@ -309,13 +312,26 @@ const confirmarCompra = async (idUsuario, idTipoDescuento, idTarjeta) => {
         `, [idUsuario, idCarrito]);
         const idOrden = resOrden.insertId;
 
-        //insertar detalleOrden por cada boleto y calcular monto total
-        let totalOrden = 0;
+        //Insertar el detalle y calcular el ISV despues del descuento por boleto
+        let subTotal = 0;
+        let subTotalG15 = 0;
         for (const boleto of boletosReservados) {
             const precio = Number(boleto.Precio);
+            if (!Number.isFinite(precio) || precio < 0) {
+                throw new Error('Error con el precio de un boleto.');
+            }
+
+            if (!['G15', 'EXE'].includes(boleto.TipoImporte)) {
+                throw new Error('El tipo de importe de evento no valido');
+            }
+
             const montoDescuento = Number((precio * porcentajeDesc).toFixed(2));
             const subtotalLinea = Number((precio - montoDescuento).toFixed(2));
-            totalOrden += subtotalLinea;
+            subTotal += subtotalLinea;
+
+            if (boleto.TipoImporte === 'G15') {
+                subTotalG15 += subtotalLinea;
+            }
 
             await conn.query(`
                 INSERT INTO DetalleOrden (IDBoleto, IDTipoDescuento, IDOrden, MontoDescuento, Subtotal)
@@ -323,7 +339,10 @@ const confirmarCompra = async (idUsuario, idTipoDescuento, idTarjeta) => {
             `, [boleto.IDBoleto, tipoDesc.IDTipoDescuento, idOrden, montoDescuento, subtotalLinea]);
         }
 
-        totalOrden = Number(totalOrden.toFixed(2));
+        subTotal = Number(subTotal.toFixed(2));
+        subTotalG15 = Number(subTotalG15.toFixed(2));
+        const isvTotal = Number((subTotalG15 * 0.15).toFixed(2));
+        const totalOrden = Number((subTotal + isvTotal).toFixed(2));
 
         //registrar pago y detallePago
         const [resPago] = await conn.query(`
@@ -348,6 +367,7 @@ const confirmarCompra = async (idUsuario, idTipoDescuento, idTarjeta) => {
         return {
             idOrden,
             totalPagado: totalOrden,
+            isvTotal,
             cantidadBoletos: idsBoletos.length,
             referencia
         };

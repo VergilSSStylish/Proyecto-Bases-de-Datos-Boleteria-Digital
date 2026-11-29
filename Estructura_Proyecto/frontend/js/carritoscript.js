@@ -15,8 +15,10 @@ const discountSelect = document.getElementById('discount-select');
 const paymentMethodSelect = document.getElementById('payment-method-select');
 const summarySubtotal = document.getElementById('summary-subtotal');
 const summaryDiscount = document.getElementById('summary-discount');
+const summaryIsv = document.getElementById('summary-isv');
 const summaryTotal = document.getElementById('summary-total');
-const btnConfirmOrder = document.getElementById('btn-confirm-order');
+const summaryFiscalError = document.getElementById('summary-fiscal-error');
+const btnConfirmarOrden = document.getElementById('btn-confirm-order');
 
 let itemsActuales = [];
 let subtotalActual = 0;
@@ -167,8 +169,8 @@ function renderizarItems(items) {
 
     if (items.length === 0) {
         if (timerBanner) timerBanner.style.display = 'none';
-        btnConfirmOrder.disabled = true;
-        btnConfirmOrder.style.opacity = '0.5';
+        btnConfirmarOrden.disabled = true;
+        btnConfirmarOrden.style.opacity = '0.5';
 
         cartItemsList.innerHTML = `
             <div style="text-align: center; padding: 2.5rem 1rem; color: #9ca3af;">
@@ -181,8 +183,8 @@ function renderizarItems(items) {
     }
 
     if (timerBanner) timerBanner.style.display = 'flex';
-    btnConfirmOrder.disabled = false;
-    btnConfirmOrder.style.opacity = '1';
+    btnConfirmarOrden.disabled = false;
+    btnConfirmarOrden.style.opacity = '1';
 
     items.forEach(item => {
         const card = document.createElement('div');
@@ -237,12 +239,59 @@ function recalcularTotales() {
     const opcionSeleccionada = discountSelect.options[discountSelect.selectedIndex];
     const porcentaje = opcionSeleccionada ? Number(opcionSeleccionada.dataset.percent || 0) : 0;
 
-    const descuento = Number((subtotalActual * porcentaje).toFixed(2));
-    const total = Math.max(0, Number((subtotalActual - descuento).toFixed(2)));
+    const calculos = itemsActuales.reduce((acc, item) => {
+        if (acc.errorFiscal) return acc;
 
-    summarySubtotal.textContent = formatearMoneda(subtotalActual);
+        const cantidad = Number(item.Cantidad);
+        const precioUnitario = Number(item.PrecioUnitario);
+        const subtotalItem = Number(item.Subtotal);
+        const TipoImporte = item.TipoImporte;
+
+        if (
+            !Number.isInteger(cantidad) || cantidad <= 0 ||
+            !Number.isFinite(precioUnitario) || precioUnitario < 0 ||
+            !Number.isFinite(subtotalItem)
+        ) {
+            acc.errorFiscal = 'No se pudo calcular el total de los boletos';
+            return acc;
+        }
+
+        if (!['G15', 'EXE'].includes(TipoImporte)) {
+            acc.errorFiscal = 'Error interno - Tipo Importe no valido.';
+            return acc;
+        }
+
+        for (let i = 0; i < cantidad; i++) {
+            const descuentoBoleto = Number((precioUnitario * porcentaje).toFixed(2));
+            const baseBoleto = Number((precioUnitario - descuentoBoleto).toFixed(2));
+
+            acc.descuento += descuentoBoleto;
+
+            if (TipoImporte === 'G15') {
+                acc.subtotalGravado15 += baseBoleto;
+            }
+        }
+
+        return acc;
+    }, { descuento: 0, subtotalGravado15: 0, errorFiscal: '' });
+
+    const descuento = Number(calculos.descuento.toFixed(2));
+    const subtotalGravado15 = Number(calculos.subtotalGravado15.toFixed(2));
+    const isv = Number((subtotalGravado15 * 0.15).toFixed(2));
+    const total = Math.max(0, Number((subtotalActual - descuento + isv).toFixed(2)));
+
+    summarySubtotal.textContent = Number.isFinite(subtotalActual)
+        ? formatearMoneda(subtotalActual)
+        : '—';
     summaryDiscount.textContent = `- ${formatearMoneda(descuento)}`;
-    summaryTotal.textContent = formatearMoneda(total);
+    summaryIsv.textContent = formatearMoneda(isv);
+    summaryTotal.textContent = calculos.errorFiscal ? '—' : formatearMoneda(total);
+
+    summaryFiscalError.textContent = calculos.errorFiscal;
+    summaryFiscalError.style.display = calculos.errorFiscal ? 'block' : 'none';
+
+    btnConfirmarOrden.disabled = itemsActuales.length === 0 || Boolean(calculos.errorFiscal);
+    btnConfirmarOrden.style.opacity = btnConfirmarOrden.disabled ? '0.5' : '1';
 }
 
 discountSelect.addEventListener('change', recalcularTotales);
@@ -277,7 +326,7 @@ function iniciarTemporizador(segundosIniciales) {
     }, 1000);
 }
 
-btnConfirmOrder.addEventListener('click', async () => {
+btnConfirmarOrden.addEventListener('click', async () => {
     if (itemsActuales.length === 0) return;
 
     const idTarjeta = paymentMethodSelect.value;
@@ -288,8 +337,8 @@ btnConfirmOrder.addEventListener('click', async () => {
 
     const idTipoDescuento = Number(discountSelect.value) || 1;
 
-    btnConfirmOrder.disabled = true;
-    btnConfirmOrder.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Procesando compra...`;
+    btnConfirmarOrden.disabled = true;
+    btnConfirmarOrden.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Procesando compra...`;
 
     try {
         const resp = await fetch(`${API_CARRITO_URL}/confirmar`, {
@@ -308,8 +357,8 @@ btnConfirmOrder.addEventListener('click', async () => {
 
         if (!resp.ok) {
             alert(resultado.mensaje || 'No se pudo completar la compra.');
-            btnConfirmOrder.disabled = false;
-            btnConfirmOrder.innerHTML = `<i class="fa-solid fa-lock"></i> Confirmar Compra`;
+            btnConfirmarOrden.disabled = false;
+            btnConfirmarOrden.innerHTML = `<i class="fa-solid fa-lock"></i> Confirmar Compra`;
             await cargarCarrito();
             return;
         }
@@ -320,7 +369,7 @@ btnConfirmOrder.addEventListener('click', async () => {
     } catch (error) {
         console.error('Error al confirmar orden:', error);
         alert('Ocurrió un error de conexión al procesar tu pago.');
-        btnConfirmOrder.disabled = false;
-        btnConfirmOrder.innerHTML = `<i class="fa-solid fa-lock"></i> Confirmar Compra`;
+        btnConfirmarOrden.disabled = false;
+        btnConfirmarOrden.innerHTML = `<i class="fa-solid fa-lock"></i> Confirmar Compra`;
     }
 });

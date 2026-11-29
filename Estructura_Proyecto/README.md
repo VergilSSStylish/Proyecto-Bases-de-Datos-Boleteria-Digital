@@ -106,3 +106,6 @@ DROP COLUMN IDRol;
 ejecutar en la base de datos los archivos de poblaciontemporaltickets, para poder visualizar los tickets despues de se hayan pagado.
 ```
 
+29/11 por la mañana 
+   Nuevo archivo sql para colocar las correcciones
+   no queria pedirles que dropearan la database 
