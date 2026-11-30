@@ -109,6 +109,8 @@ ejecutar en la base de datos los archivos de poblaciontemporaltickets, para pode
 29/11 por la mañana 
    Nuevo archivo sql para colocar las correcciones
    no queria pedirles que dropearan la database 
+
+   
 Agregué CRUD de categoria entonces tienen que cambiar el campo de nombre de categoria como UNIQUE para que no 
 hayan nombres de categoriaa iguales 
 

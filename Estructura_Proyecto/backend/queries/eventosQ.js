@@ -24,11 +24,9 @@ const obtenerEventoPorId = async (idEvento) => {
         FROM evento
         WHERE IDEvento = ?
     `, [idEvento]);
-
     if (resultado.length === 0) {
         return null;
     }
-
     const [categorias] = await conexion.query(`
         SELECT C.IDCategoriaEventos, C.Nombre
         FROM detallecategoria DC
@@ -37,16 +35,16 @@ const obtenerEventoPorId = async (idEvento) => {
         WHERE DC.IDEvento = ?
         ORDER BY C.Nombre ASC
     `, [idEvento]);
-
     return {
         ...resultado[0],
         Categorias:categorias
     };
 };
 
-// Obtener eventos para el administrador según su estado
+// obtener eventos para el administrador según su estado
 const obtenerEventosAdmin = async (estado) => {
-    // Desactivar automáticamente los eventos cuya fecha ya pasó
+    // desactivar automáticamente los eventos cuya fecha ya paso
+    //hacer vista
 await conexion.query(`
     UPDATE evento
     SET Estado = 0
@@ -74,10 +72,13 @@ await conexion.query(`
             DR.Municipio,
             DR.Departamento,
             C.IDCategoriaEventos,
-            C.Nombre AS Categoria
+            C.Nombre AS Categoria,
+            R.CapacidadTotal
         FROM evento E
         INNER JOIN vw_DireccionesRecintos DR
             ON E.IDRecinto = DR.IDRecinto
+        INNER JOIN recinto R
+             ON E.IDRecinto = R.IDRecinto
         LEFT JOIN detallecategoria DC
             ON E.IDEvento = DC.IDEvento
         LEFT JOIN categoriaeventos C

@@ -93,17 +93,7 @@
                 <!-- datos de ejemplo, despues se van a traer de la bd -->
                 <div class="event-item">
                     <div class="event-details">
-                        <span class="event-category">Música</span>
-                        <h4>Noche de Rock</h4>
-
-                        <p>
-                            <i class="fa-solid fa-calendar-days"></i>
-                            Fecha del evento ·
-                            <i class="fa-solid fa-location-dot"></i>
-                            Arena Central
-                        </p>
-
-                        <span class="event-status">Activo</span>
+                     <p class="text-secondary">Cargando eventos...</p>   
                     </div>
 
                     <div class="event-actions">
@@ -494,7 +484,7 @@
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
                         Cancelar
                     </button>
-                    <button type="button" id="confirmar-eliminar">
+                    <button type="button" id="confirmar-eliminar-evento">
                         Desactivar evento
                     </button>
                 </div>
@@ -503,120 +493,89 @@
         </div>
     </div>
 
+  <!-- Modal para gestionar entradas -->
+<div class="modal fade" id="modalGestionarEntradas" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content admin-modal">
 
-    <!-- modal para gestionar los precios y la cantidad de boletos por zona -->
-    <div class="modal fade" id="modalGestionarEntradas" tabindex="-1">
-        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-            <div class="modal-content admin-modal">
+            <div class="modal-header">
+                <h5 class="modal-title">Gestionar entradas</h5>
+                <button type="button" class="btn-close btn-close-white"
+                    data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
 
-                <div class="modal-header">
-                    <h5 class="modal-title">Gestionar entradas</h5>
-                    <button type="button" class="btn-close btn-close-white"
-                        data-bs-dismiss="modal" aria-label="Cerrar"></button>
-                </div>
+            <div class="modal-body">
 
-                <div class="modal-body">
+                <!-- Información del evento -->
+                <div class="mb-4">
+                    <h4 id="nombre-evento-entradas"></h4>
 
-                    <!-- informacion del evento seleccionado -->
-                    <div class="mb-4">
-                        <h4 id="nombre-evento-entradas">Noche de Rock</h4>
-                        <p class="event-location">
-                            <i class="fa-solid fa-location-dot"></i>
-                            <span id="recinto-evento-entradas">Arena Central</span>
-                        </p>
-                    </div>
-
-                    <!-- capacidad del recinto y cantidad de boletos asignados -->
-                    <div class="row mb-4">
-                        <div class="col-md-6 mb-2">
-                            <div class="capacity-card">
-                                <span>Capacidad del recinto</span>
-                                <h3 id="capacidad-recinto">5000</h3>
-                            </div>
-                        </div>
-
-                        <div class="col-md-6 mb-2">
-                            <div class="capacity-card">
-                                <span>Boletos asignados</span>
-                                <h3 id="total-boletos-asignados">80</h3>
-                            </div>
-                        </div>
-                    </div>
-
-                    <h6 class="mb-3">Precios y cupos por zona</h6>
-
-                    <!-- aqui se van a renderizar las zonas que tiene el recinto -->
-                    <div id="lista-zonas-evento">
-
-                        <!-- datos de ejemplo, despues se van a traer de la bd -->
-                        <div class="zone-card">
-                            <div class="zone-header">
-                                <h5>VIP</h5>
-                                <span>Capacidad máxima: 500</span>
-                            </div>
-
-                            <div class="row">
-                                <div class="col-md-6 mb-2">
-                                    <label class="form-label" for="precio-experiencia">Precio (L)</label>
-                                    <input type="number" class="form-control" id="precio-experiencia"
-                                        min="0" step="0.01" value="2500">
-                                </div>
-
-                                <div class="col-md-6 mb-2">
-                                    <label class="form-label" for="cantidad-experiencia">
-                                        Cantidad de boletos
-                                    </label>
-                                    <input type="number" class="form-control" id="cantidad-experiencia"
-                                        min="0" max="500" step="1" value="80">
-                                </div>
-                            </div>
-
-                            <!-- informacion sobre el estado de los boletos de esta zona -->
-                            <div class="zone-stats">
-                                <div class="zone-stat">
-                                    <span>Boletos vendidos</span>
-                                    <strong class="tickets-sold">5</strong>
-                                </div>
-
-                                <div class="zone-stat">
-                                    <span>Boletos reservados</span>
-                                    <strong class="tickets-reserved">3</strong>
-                                </div>
-
-                                <div class="zone-stat">
-                                    <span>Boletos disponibles</span>
-                                    <strong class="tickets-available">72</strong>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-
-                    <!-- despues se va a calcular la capacidad que queda sin asignar -->
-                    <div class="capacity-summary">
-                        <span>Capacidad sin asignar</span>
-                        <strong id="capacidad-restante">4920</strong>
-                    </div>
-
-                    <p class="capacity-note">
-                        <i class="fa-solid fa-circle-info"></i>
-                        La cantidad de boletos no puede superar la capacidad máxima de cada zona.
+                    <p class="event-location">
+                        <i class="fa-solid fa-location-dot"></i>
+                        <span id="recinto-evento-entradas"></span>
                     </p>
-
                 </div>
 
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
-                        Cancelar
-                    </button>
-                    <button type="button" class="btn btn-primary" id="guardar-entradas">
-                        Guardar cambios
-                    </button>
+                <!-- Resumen de capacidad -->
+                <div class="row mb-4">
+                    <div class="col-md-6 mb-2">
+                        <div class="capacity-card">
+                            <span>Capacidad del recinto</span>
+                            <h3 id="capacidad-recinto">0</h3>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 mb-2">
+                        <div class="capacity-card">
+                            <span>Boletos asignados</span>
+                            <h3 id="total-boletos-asignados">0</h3>
+                        </div>
+                    </div>
                 </div>
+
+                <!-- Filtro por zona -->
+                <h6 class="mb-3">Seleccionar zona</h6>
+
+                <div id="filtros-zonas-evento" class="zone-filters">
+                    <!-- Los botones se generan desde JavaScript -->
+                </div>
+
+                <!-- Zona seleccionada -->
+                <div id="lista-zonas-evento">
+                    <p class="text-secondary">Selecciona una zona.</p>
+                </div>
+
+                <!-- Capacidad restante -->
+                <div class="capacity-summary">
+                    <span>Capacidad sin asignar</span>
+                    <strong id="capacidad-restante">0</strong>
+                </div>
+
+                <p class="capacity-note">
+                    <i class="fa-solid fa-circle-info"></i>
+                    La suma de los boletos asignados a todas las zonas no puede
+                    superar la capacidad total del recinto.
+                </p>
+
+                <p id="mensaje-capacidad" class="capacity-error"></p>
 
             </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary"
+                    data-bs-dismiss="modal">
+                    Cancelar
+                </button>
+
+                <button type="button" class="btn btn-primary"
+                    id="guardar-entradas">
+                    Guardar cambios
+                </button>
+            </div>
+
         </div>
     </div>
+</div>
 
 
 <!-- Modal para editar categoría -->
@@ -679,13 +638,11 @@
         </div>
     </div>
 </div>
-
-
-
     <!-- script de bootstrap para abrir y cerrar los modales -->
-     
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="../js/eventosadminscript.js"></script>
+    <script src="../js/categoriadminscript.js"></script>
+<script src="../js/entradascript.js"></script>
+<script src="../js/eventosadminscript.js"></script>
       <script src="../js/protegeradmin.js"></script>
 </body>
 

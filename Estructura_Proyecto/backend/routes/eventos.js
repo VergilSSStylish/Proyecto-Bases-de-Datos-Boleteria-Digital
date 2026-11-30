@@ -84,6 +84,7 @@ router.get('/admin', async (req, res) => {
                     Departamento: fila.Departamento,
                     codVestimenta: fila.codVestimenta,
                     RutaImagen: fila.RutaImagen,
+                    CapacidadTotal: fila.CapacidadTotal,
                     PermiteAcompanante: fila.PermiteAcompanante,
                     MaxAcompanantes: fila.MaxAcompanantes,
                     Categorias: []
@@ -281,7 +282,8 @@ router.put('/:id', async (req, res) => {
     }
 });
 
-// Eliminar evento
+// aun no se puede eliminar eventos directamente pero aqui está la ruta 
+//cuando se necesite si se decide agregarla
 router.delete('/:id', async (req, res) => {
     try {
         const idEvento = Number(req.params.id);
@@ -308,7 +310,7 @@ router.delete('/:id', async (req, res) => {
 
         res.json({
             exitoso: true,
-            mensaje: 'Evento eliminado correctamente.'
+            mensaje: 'Evento desactivado correctamente.'
         });
 
     } catch (error) {

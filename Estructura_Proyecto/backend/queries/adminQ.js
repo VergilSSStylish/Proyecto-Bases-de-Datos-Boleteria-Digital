@@ -82,7 +82,7 @@ async function obtenerProximosEventos() {
 }
 
 
-async function obtenerIngresosPorEvento() {//actualizar vista, por eso no la puse usar aqui
+async function obtenerIngresosPorEvento() {//actualizar vista, por eso no la pude usar aqui
     const [resultado] = await conexion.query(`
 SELECT
     E.IDEvento,
@@ -161,7 +161,7 @@ async function obtenerUsuarioDetalle(idUsuario) {
 }
 
 //QUERY PARA OBTENER LOS TICKETS DEL USUARIO
-async function obtenerTicketsUsuario(idUsuario) {
+async function obtenerTicketsUsuario(idUsuario) {//hacer vista
     const [resultado] = await conexion.query(`
         SELECT 
         b.CodigoAlfanumerico as Codigo,
@@ -185,7 +185,7 @@ async function obtenerTicketsUsuario(idUsuario) {
 }
 
 //QUERY PARA OBTENER LOS BOLETOS DEVUELTOS EN CASO DE TENERLOS
-async function obtenerDevolucionesUsuario(idUsuario) {
+async function obtenerDevolucionesUsuario(idUsuario) {//hacer vista
     const [resultado] = await conexion.query(`
         SELECT
         b.CodigoAlfanumerico  as Codigo,
