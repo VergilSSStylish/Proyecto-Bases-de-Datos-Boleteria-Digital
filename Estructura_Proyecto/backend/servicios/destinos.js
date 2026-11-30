@@ -1,6 +1,6 @@
 const DESTINOS = {//aun no están esas pantallas
     'Administrador': 'dashboard.html', 
-    //'Taquilla': 'taquilla.html',
+    'Taquilla': 'taquilla.html',
     'Validador': 'checkin.html',
     'Cliente': 'eventos.html'
 };

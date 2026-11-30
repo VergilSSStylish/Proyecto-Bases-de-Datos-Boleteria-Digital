@@ -185,30 +185,30 @@ const actualizarEvento = async (idEvento, datos) => {
     const [resultado] = await conexion.query(`
         UPDATE evento
         SET
-            Titulo = ?,
-            Descripcion = ?,
-            RestriccionXEdad = ?,
-            Estado = ?,
-            Fecha = ?,
-            HoraInicio = ?,
-            HoraFin = ?,
-            IDRecinto = ?,
-            codVestimenta = ?,
-            PermiteAcompanante = ?,
+            Titulo = COALESCE(?, Titulo),
+            Descripcion = COALESCE(?, Descripcion),
+            RestriccionXEdad = COALESCE(?, RestriccionXEdad),
+            Estado = COALESCE(?, Estado),
+            Fecha = COALESCE(?, Fecha),
+            HoraInicio = COALESCE(?, HoraInicio),
+            HoraFin = COALESCE(?, HoraFin),
+            IDRecinto = COALESCE(?, IDRecinto),
+            codVestimenta = COALESCE(?, codVestimenta),
+            PermiteAcompanante = COALESCE(?, PermiteAcompanante),
             MaxAcompanantes = ?
         WHERE IDEvento = ?
     `, [
-        datos.Titulo,
-        datos.Descripcion,
-        datos.RestriccionXEdad,
-        datos.Estado,
-        datos.Fecha,
-        datos.HoraInicio,
-        datos.HoraFin,
-        datos.IDRecinto,
-        datos.codVestimenta,
-        datos.PermiteAcompanante,
-        datos.MaxAcompanantes,
+        datos.Titulo ?? null,
+        datos.Descripcion ?? null,
+        datos.RestriccionXEdad ?? null,
+        datos.Estado ?? null,
+        datos.Fecha ?? null,
+        datos.HoraInicio ?? null,
+        datos.HoraFin ?? null,
+        datos.IDRecinto ?? null,
+        datos.codVestimenta ?? null,
+        datos.PermiteAcompanante ?? null,
+        datos.MaxAcompanantes ?? null,
         idEvento
     ]);
 

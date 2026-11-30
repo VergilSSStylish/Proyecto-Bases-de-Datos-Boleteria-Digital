@@ -246,8 +246,31 @@ router.put('/:id', async (req, res) => {
             });
         }
 
-        // Validar los datos recibidos
-        const resultado = await validareventos(req.body);
+        // Si un campo llega vacío, se conserva el valor que ya tiene el evento
+        const datosRecibidos = { ...req.body };
+
+        [
+            'Titulo', 'Descripcion', 'RestriccionXEdad', 'Estado', 'Fecha',
+            'HoraInicio', 'HoraFin', 'IDRecinto', 'codVestimenta',
+            'PermiteAcompanante', 'MaxAcompanantes'
+        ].forEach(campo => {
+            const valor = datosRecibidos[campo];
+
+            if (valor === undefined || valor === null || valor === '') {
+                datosRecibidos[campo] = eventoExistente[campo];
+            }
+        });
+
+        // Si no se marcó ninguna categoría, se conservan las actuales
+        if (!Array.isArray(datosRecibidos.Categorias) || datosRecibidos.Categorias.length === 0) {
+            datosRecibidos.Categorias = eventoExistente.Categorias.map(
+                categoria => categoria.IDCategoriaEventos
+            );
+        }
+
+        // Validar los datos ya completos (se envía la fecha guardada
+        // para permitir editar eventos pasados sin cambiarles la fecha)
+        const resultado = await validareventos(datosRecibidos, eventoExistente.Fecha);
 
         if (typeof resultado === 'string') {
             return res.status(400).json({

@@ -240,10 +240,10 @@ function mostrarGraficoIngresos(datos) {
 contenedor.appendChild(
    
     crearBarra(
-        evento.NombreEvento,
+        `${evento.NombreEvento} (${Number(evento.Estado) === 1 ? 'Activo' : 'Inactivo'})`,
         porcentaje,
         detalle,
-        '#277dff',
+        Number(evento.Estado) === 1 ? '#277dff' : '#8a8f98',
         `Ingresos generados: ${detalle}\n` +
         `Posición: #${eventosOrdenados.indexOf(evento) + 1} de ${eventosOrdenados.length}`
     )
@@ -429,3 +429,4 @@ function cerrarSesion() {
 
     window.location.replace('../pantallas/login.html');
 }
+

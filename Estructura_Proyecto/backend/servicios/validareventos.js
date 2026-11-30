@@ -1,8 +1,8 @@
-
+ 
 const eventosQueries = require('../queries/eventosQ');
-
-const validarEvento = async (datos) => {
-    const {
+ 
+const validarEvento = async (datos, fechaGuardada = null) => {
+    let {
         Titulo,
         Descripcion,
         RestriccionXEdad,
@@ -16,7 +16,7 @@ const validarEvento = async (datos) => {
         MaxAcompanantes,
         Categorias
     } = datos;
-
+ 
     // Validar campos obligatorios
     if (
         typeof Titulo !== 'string' || !Titulo.trim() ||
@@ -26,54 +26,58 @@ const validarEvento = async (datos) => {
         !HoraFin ||
         !IDRecinto ||
         !RestriccionXEdad ||
-        typeof codVestimenta !== 'string' || !codVestimenta.trim() ||
         Estado === undefined || Estado === null || Estado === ''
     ) {
         return 'Todos los campos obligatorios deben estar completos.';
     }
-
+ 
     // Validar estado
     if (!['0', '1', 0, 1].includes(Estado)) {
         return 'El estado del evento no es válido.';
     }
-
+ 
+    // Corregir el texto antiguo de los datos de prueba
+    if (RestriccionXEdad === 'Mayores de 18') {
+        RestriccionXEdad = 'Mayores de 18 años';
+    }
+ 
     // Validar restricción de edad
     const edadesPermitidas = [
         'Todo público',
         'Mayores de 12 años',
         'Mayores de 18 años'
     ];
-
+ 
     if (!edadesPermitidas.includes(RestriccionXEdad)) {
         return 'La restricción de edad no es válida.';
     }
-
+ 
     // Validar formato y fecha
     if (!/^\d{4}-\d{2}-\d{2}$/.test(Fecha)) {
         return 'La fecha no tiene un formato válido.';
     }
-
+ 
     const [anio, mes, dia] = Fecha.split('-').map(Number);
     const fechaEvento = new Date(anio, mes - 1, dia);
     const fechaActual = new Date();
-
+ 
     fechaActual.setHours(0, 0, 0, 0);
-
+ 
     if (
         fechaEvento.getFullYear() !== anio ||
         fechaEvento.getMonth() !== mes - 1 ||
         fechaEvento.getDate() !== dia ||
-        fechaEvento < fechaActual
+        (fechaEvento < fechaActual && Fecha !== fechaGuardada)
     ) {
         return 'La fecha del evento no es válida o ya pasó.';
     }
-
+ 
     // Validar horarios
 const formatoHora = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
-
+ 
 const horaInicio = HoraInicio?.slice(0, 5);
 const horaFin = HoraFin?.slice(0, 5);
-
+ 
 if (
     !formatoHora.test(HoraInicio) ||
     !formatoHora.test(HoraFin) ||
@@ -81,36 +85,36 @@ if (
 ) {
     return 'Los horarios no son válidos. La hora final debe ser posterior a la inicial.';
 }
-
+ 
     // Validar recinto
     const idRecinto = Number(IDRecinto);
-
+ 
     if (!Number.isInteger(idRecinto) || idRecinto <= 0) {
         return 'Debes seleccionar un recinto válido.';
     }
-
+ 
     const recintos = await eventosQueries.obtenerRecintos();
-
+ 
     if (!recintos.some(recinto => Number(recinto.IDRecinto) === idRecinto)) {
         return 'El recinto seleccionado no existe.';
     }
-
+ 
     // Validar categorías
     if (!Array.isArray(Categorias) || Categorias.length === 0) {
         return 'Debes seleccionar al menos una categoría.';
     }
-
+ 
     const categoriasNumericas = Categorias.map(Number);
-
+ 
     if (
         categoriasNumericas.some(id => !Number.isInteger(id) || id <= 0) ||
         new Set(categoriasNumericas).size !== categoriasNumericas.length
     ) {
         return 'Las categorías seleccionadas no son válidas.';
     }
-
+ 
     const categoriasDisponibles = await eventosQueries.obtenerCategorias();
-
+ 
     if (!categoriasNumericas.every(id =>
         categoriasDisponibles.some(
             categoria => Number(categoria.IDCategoriaEventos) === id
@@ -118,17 +122,17 @@ if (
     )) {
         return 'Una o más categorías no existen.';
     }
-
+ 
     // Validar acompañantes
     if (!['0', '1', 0, 1].includes(PermiteAcompanante)) {
         return 'La opción de acompañantes no es válida.';
     }
-
+ 
     let cantidadAcompanantes = null;
-
+ 
     if (Number(PermiteAcompanante) === 1) {
         cantidadAcompanantes = Number(MaxAcompanantes);
-
+ 
         if (
             !Number.isInteger(cantidadAcompanantes) ||
             cantidadAcompanantes <= 0
@@ -136,7 +140,7 @@ if (
             return 'La cantidad de acompañantes debe ser mayor que cero.';
         }
     }
-
+ 
     return {
         valido: true,
         datos: {
@@ -148,12 +152,13 @@ if (
             HoraInicio,
             HoraFin,
             IDRecinto: idRecinto,
-            codVestimenta: codVestimenta.trim(),
+            codVestimenta: codVestimenta?.trim() || null,
             PermiteAcompanante: Number(PermiteAcompanante),
             MaxAcompanantes: cantidadAcompanantes,
             Categorias: categoriasNumericas
         }
     };
 };
-
+ 
 module.exports = validarEvento;
+ 
