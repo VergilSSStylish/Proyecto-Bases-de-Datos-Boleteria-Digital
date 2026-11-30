@@ -421,13 +421,11 @@ function mostrarRankingEventos(eventos) {
         contenedor.appendChild(tarjeta);
     });
 }
-// Cerrar sesión
-const botonCerrarSesion = document.getElementById('logout-btn');
 
-if (botonCerrarSesion) {
-    botonCerrarSesion.addEventListener('click', () => {
-        localStorage.removeItem('token');
-        localStorage.removeItem('usuario');
-        window.location.href = 'login.html';
-    });
+
+function cerrarSesion() {
+    localStorage.removeItem('token');
+    localStorage.removeItem('usuario');
+
+    window.location.replace('../pantallas/login.html');
 }
