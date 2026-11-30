@@ -15,7 +15,6 @@
     <link rel="stylesheet" href="../css/admin.css">
     <link rel="stylesheet" href="../css/dashboard.css">
     <link rel="stylesheet" href="../css/eventos.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
 <body>
@@ -23,28 +22,24 @@
     <!--los botones para navegar-->
     <header class="header">
         <nav class="admin-navbar">
-
             <a href="dashboard.html">
                 <img src="../assets/logoblanco.png" alt="CityBox" class="logo">
             </a>
-
             <div class="nav-options">
                 <a href="dashboard.html" class="active">Dashboard</a>
                 <a href="usuariosadmin.html">Usuarios</a>
                 <a href="eventosadmin.html">Eventos</a>
                 <a href="recintos.html">Recintos</a>
                 <a href="facturacionadmin.html">Facturación</a>
-                <a href="configuracionadmin.html">
+                <a href="configuracionadmin.html"></a>
                 <a href="checkin.html">Puerta</a>
                     <i class="fa-solid fa-gear"></i>
                 </a>
             </div>
-
         </nav>
     </header>
 
-    <main class="admin-container">
-
+    <section class="admin-container">
         <!--nombre del admin -->
         <section class="profile-card">
 
@@ -150,50 +145,11 @@
             </div>
 
         </section>
-        <section class="admin-card ranking-section">
-                <div class="card-header-admin">
-                  <h3 class="card-title">
-                 <i class="fa-solid fa-trophy"></i>
-                     Top 10 eventos más vendidos
-                 </h3>
-                 </div>
-    <hr>
+        <hr>
+    </section>
 
-    <div id="ranking-eventos" class="ranking-list">
-        <p class="empty-message">Cargando ranking...</p>
-    </div>
-</section>
-        <!--los proximos eventos que se pueden agregar-->
-        <section class="admin-card proximos-section">
-    <div class="card-header-admin">
-        <h3 class="card-title">
-            <i class="fa-solid fa-calendar-days"></i>
-            Próximos eventos
-        </h3>
-
-        <a href="eventosadmin.html" class="btn btn-primary">
-            <i class="fa-solid fa-plus"></i> Crear evento
-        </a>
-    </div>
-
-    <hr>
-
-    <div id="lista-eventos" class="proximos-grid">
-        <p class="empty-message">Cargando eventos...</p>
-    </div>
-</section>
-
-    </main>
-
-    <script>
-        document.getElementById("logout-btn").addEventListener("click", () => {
-            localStorage.removeItem("token");
-            localStorage.removeItem("usuario");
-            window.location.href = "login.html";
-        });
-    </script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="../js/adminscript.js"></script>
+    <script src="../js/adminscript.js"></script>
 </body>
 
 </html>

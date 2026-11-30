@@ -15,6 +15,14 @@ const elementos = {
 // Cargar dashboard
 document.addEventListener('DOMContentLoaded', cargarDashboard);
 
+//Cerrar sesión
+document.getElementById("logout-btn").addEventListener("click", () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("usuario");
+    window.location.href = "login.html";
+});
+
+
 async function cargarDashboard() {
     const token = localStorage.getItem('token');
 
