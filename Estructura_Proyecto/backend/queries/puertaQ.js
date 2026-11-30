@@ -30,14 +30,14 @@ const canjearBoleto = async (idBoleto, idValidador) => {
     return resultado.affectedRows;    
 };
 
-const buscarBoletos = async (idEvento, correo, dni) => {
+const buscarBoletos = async (idEvento, correo, dni, dniTaquilla) => {
     const [resultado] = await conexion.query (`
         SELECT IDBoleto, CodigoAlfanumerico, NombreZona, EsAcompanante, NombreAcompanante, 
                DNIAcompanante, NombreCliente, FechaCanje, Situacion
         FROM vw_PuertaBoletos
-        WHERE IDEvento = ? AND (Correo = ? OR DNIAcompanante = ?)
+        WHERE IDEvento = ? AND (Correo = ? OR DNIAcompanante = ? OR DNIClienteTaquilla = ?)
         ORDER BY IDBoleto
-    `, [idEvento, correo, dni]);
+    `, [idEvento, correo, dni, dniTaquilla]);
     return resultado;
 };
 

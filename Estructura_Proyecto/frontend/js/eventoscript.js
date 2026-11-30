@@ -236,6 +236,7 @@ if (campoBusqueda) {
     campoBusqueda.addEventListener('input', aplicarFiltros);
 }
 
+
 // Cargar categorías
 async function cargarCategorias() {
     const contenedor = document.getElementById('category-filters');
@@ -253,19 +254,29 @@ async function cargarCategorias() {
 
         const categorias = await respuesta.json();
 
+        // Evitar duplicar botones
+        contenedor.querySelectorAll(
+            '.filter-btn:not([data-category="all"])'
+        ).forEach(boton => boton.remove());
+
         categorias.forEach(fila => {
+            // Aceptar ambos formatos de respuesta
+            const nombreCategoria = fila.Categoria || fila.Nombre;
+
+            if (!nombreCategoria) return;
+
             const boton = document.createElement('button');
 
             boton.classList.add('filter-btn');
-            boton.dataset.category = fila.Categoria;
-            boton.textContent = fila.Categoria;
+            boton.dataset.category = nombreCategoria;
+            boton.textContent = nombreCategoria;
 
             boton.addEventListener('click', () => {
-                document.querySelector('.filter-btn.active')
+                contenedor.querySelector('.filter-btn.active')
                     ?.classList.remove('active');
 
                 boton.classList.add('active');
-                categoriaSeleccionada = fila.Categoria;
+                categoriaSeleccionada = nombreCategoria;
 
                 aplicarFiltros();
             });
@@ -283,7 +294,7 @@ async function cargarCategorias() {
 
     if (botonTodos) {
         botonTodos.addEventListener('click', () => {
-            document.querySelector('.filter-btn.active')
+            contenedor.querySelector('.filter-btn.active')
                 ?.classList.remove('active');
 
             botonTodos.classList.add('active');
@@ -293,6 +304,7 @@ async function cargarCategorias() {
         });
     }
 }
+
 
 // Inicialización
 cargarEventos();

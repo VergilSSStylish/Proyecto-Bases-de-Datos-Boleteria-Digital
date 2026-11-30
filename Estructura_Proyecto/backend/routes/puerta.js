@@ -75,11 +75,11 @@ router.post('/validar', async (req, res) =>  {
 
 router.get('/boletos', async (req, res) => {
     try {
-        const { idEvento, correo, dni } = req.query;
-        if (!correo && !dni) {
+        const { idEvento, correo, dni, dniTaquilla} = req.query;
+        if (!correo && !dni && !dniTaquilla) {
             return res.status(400).json({ exitoso: false, mensaje: 'Escriba un correo o un DNI.' });
         }
-        const boletos = await buscarBoletos(idEvento, correo?.trim() || null, dni?.trim() || null);
+        const boletos = await buscarBoletos(idEvento, correo?.trim() || null, dni?.trim() || null, dniTaquilla?.trim() || null);
         res.json({ exitoso: true, boletos });
     } catch (error) {
         console.error('Error al buscar boletos:', error);

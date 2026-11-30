@@ -161,9 +161,8 @@ const reservarEntradas = async (idUsuario, idEvento, items) => {
 };
 
 //consulta los ítems del carrito activo del usuario, descuentos y tiempo restante
-const obtenerCarritoUsuario = async (idUsuario) => {
+const obtenerCarritoUsuario = async (idUsuario) => {//hacer vista pmuy larga
     await limpiarReservasExpiradas();
-
     const [items] = await conexion.query(`
         SELECT 
             c.IDCarrito,

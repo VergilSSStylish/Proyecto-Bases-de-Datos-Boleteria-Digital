@@ -14,4 +14,48 @@ const obtenerEntradas = async (idEvento) => {
         return resultado;
 };
 
-module.exports = {obtenerEntradas}
+// Obtener el resumen de entradas de un evento
+const obtenerResumenEntradas = async (idEvento) => {
+    const [resultado] = await conexion.query(`
+        SELECT
+            R.CapacidadTotal,
+            COALESCE(SUM(EZP.CupoDisponible), 0) AS TotalBoletosAsignados,
+            (
+                SELECT COUNT(*)
+                FROM boletos B
+                INNER JOIN estadoboleto EB
+                    ON B.IDEstadoBoleto = EB.IDEstadoBoleto
+                WHERE B.IDEvento = E.IDEvento
+                  AND EB.NombreEstado IN ('Vendido', 'Canjeado')
+            ) AS BoletosVendidos,
+            (
+                SELECT COUNT(*)
+                FROM boletos B
+                INNER JOIN estadoboleto EB
+                    ON B.IDEstadoBoleto = EB.IDEstadoBoleto
+                WHERE B.IDEvento = E.IDEvento
+                  AND EB.NombreEstado = 'Reservado'
+            ) AS BoletosReservados
+        FROM evento E
+        INNER JOIN recinto R
+            ON E.IDRecinto = R.IDRecinto
+        LEFT JOIN eventoxzonaprecio EZP
+            ON E.IDEvento = EZP.IDEvento
+        WHERE E.IDEvento = ?
+        GROUP BY E.IDEvento, R.CapacidadTotal
+    `, [idEvento]);
+    return resultado[0];
+};
+const obtenerCapacidadRecinto = async (idEvento) => {
+    const [resultado] = await conexion.query(`
+        SELECT R.CapacidadTotal
+        FROM evento E
+        INNER JOIN recinto R
+            ON E.IDRecinto = R.IDRecinto
+        WHERE E.IDEvento = ?
+    `, [idEvento]);
+
+    return resultado[0] || null;
+};
+
+module.exports = {obtenerEntradas, obtenerResumenEntradas,obtenerCapacidadRecinto}
