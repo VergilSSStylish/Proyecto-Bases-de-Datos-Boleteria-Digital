@@ -37,7 +37,7 @@
                     </li>
                     <li class="nav-item px-3 px-lg-2 py-1 py-lg-4">
                         <div>
-                            <a class="btn btn-primary btn-lg" href="login.html" role="button" id="button-login">Inicio Sesion</a>
+                            <a class="btn btn-primary btn-lg" href="login.html" role="button" id="button-login">Iniciar Sesion</a>
                         </div>
                     </li>
                 </ul>
@@ -127,14 +127,33 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
     <script src="../js/eventoscript.js"></script>
     <script>
-        // Con sesión abierta, el botón lleva a la cuenta (cliente) o al panel (personal)
         const tokenIndex = localStorage.getItem("token");
+        const boton = document.getElementById("button-login");
+
+        boton.textContent = "Iniciar sesión";
+        boton.href = "login.html";
+
         if (tokenIndex) {
-            const tipo = JSON.parse(atob(tokenIndex.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).tipo;
-            const panel = { Administrador: "dashboard.html", Taquilla: "taquilla.html", Validador: "checkin.html" }[tipo];
-            const boton = document.getElementById("button-login");
-            boton.textContent = panel ? "Mi panel" : "Mi cuenta";
-            boton.href = panel || "cuenta.html";
+            try {
+                const datos = JSON.parse(atob(tokenIndex.split(".")[1]
+                    .replace(/-/g, "+").replace(/_/g, "/")));
+
+                // comprobar que la sesion no haya expirado
+                if (datos.exp && datos.exp * 1000 <= Date.now()) {
+                    localStorage.removeItem("token");
+                } else {
+                    const panel = {
+                        Administrador: "dashboard.html",
+                        Taquilla: "taquilla.html",
+                        Validador: "checkin.html"
+                    }[datos.tipo];
+
+                    boton.textContent = panel ? "Mi panel" : "Mi cuenta";
+                    boton.href = panel || "cuenta.html";
+                }
+            } catch (error) {
+                localStorage.removeItem("token");
+            }
         }
     </script>
 </body>
