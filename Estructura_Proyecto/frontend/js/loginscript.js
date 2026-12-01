@@ -7,7 +7,7 @@ if (tokenGuardado) {
     fetch("http://127.0.0.1:3000/api/cuenta/perfil", { headers: { "Authorization": `Bearer ${tokenGuardado}`} })
     .then(r => {
         const tipo = JSON.parse(atob(tokenGuardado.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).tipo;
-        const pagina = { Administrador: "dashboard.html", Validador: "checkin.html" } [tipo] || "cuenta.html";
+                const pagina = { Administrador: "dashboard.html", Taquilla: "taquilla.html", Validador: "checkin.html" } [tipo] || "cuenta.html";
         if (r.ok) return window.location.replace(pagina);
         localStorage.removeItem("token");
         document.body.style.visibility = "";

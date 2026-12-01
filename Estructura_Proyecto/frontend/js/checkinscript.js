@@ -4,7 +4,8 @@ const TEXTO_SITUACION = {
     FueraHorario: "Fuera de horario"
 };
 
-const AYUDA = { codigo: "Codigo del boleto", correo: "Correo del cliente", dni: "DNI del invitado" };
+const AYUDA = { codigo: "Codigo del boleto", correo: "Correo del cliente", dni: "DNI del invitado",
+                dniTaquilla: "DNI del comprador en taquilla" };
 
 document.addEventListener("DOMContentLoaded", () => {
     const API = "http://127.0.0.1:3000/api/puerta";
@@ -144,6 +145,9 @@ document.addEventListener("DOMContentLoaded", () => {
             lista.textContent = resultado.mensaje || "No hay boletos para este evento con ese dato.";
             return;
         }
+                //P05: la compra de taquilla solo vale con el comprador presente
+        if (modo === "dniTaquilla") lista.appendChild(crear("p", "aviso-taquilla", "Verifique la identificación del comprador: debe estar presente."));
+        
         resultado.boletos.forEach(b => {
             const fila = crear("div", "fila-boleto");
             const quien = b.EsAcompanante ? `Acompañante: ${b.NombreAcompanante} · DNI ${b.DNIAcompanante}` : 

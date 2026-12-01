@@ -1,0 +1,187 @@
+/* Taquilla: usa la base de checkin.css y solo agrega lo propio */
+.taquilla-grid {
+    max-width: 1150px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.subtitulo {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 1.4rem 0 0.7rem 0;
+    color: var(--theme-yellow);
+}
+
+.fila-campos {
+    display: flex;
+    gap: 0.8rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.6rem;
+}
+
+.fila-campos label {
+    flex: 1;
+    min-width: 150px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-size: 0.85rem;
+    color: #9ca3af;
+}
+
+.campo-texto {
+    flex: 1;
+    min-width: 0;
+    box-sizing: border-box;
+    background-color: var(--theme-light-gray);
+    color: var(--theme-white);
+    border: 1px solid #374151;
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+    font-family: var(--font-family-base);
+}
+
+.campo-texto:focus {
+    outline: none;
+    border-color: var(--theme-blue);
+}
+
+.fila-campos .campo-codigo {
+    font-size: 1rem;
+}
+
+.btn-quitar {
+    background: transparent;
+    color: #f87171;
+    border: none;
+    font-size: 1.1rem;
+    cursor: pointer;
+}
+
+.fila-pago .btn-opciones {
+    margin-top: 0;
+}
+
+.check-rtn {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.8rem 0;
+    cursor: pointer;
+}
+
+.resumen {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    background-color: var(--theme-light-gray);
+    border-radius: 12px;
+    padding: 0.9rem 1.1rem;
+    margin-bottom: 0.8rem;
+    color: #d1d5db;
+}
+
+.resumen strong {
+    color: var(--theme-yellow);
+    font-size: 1.2rem;
+}
+
+.cambio {
+    margin: 0.8rem 0 0 0;
+    font-weight: 600;
+    color: #4ade80;
+}
+
+.mensaje-error {
+    margin-top: 1rem;
+    padding: 0.7rem 1rem;
+    border-radius: 8px;
+    background-color: rgba(239, 68, 68, 0.15);
+    color: #f87171;
+}
+
+.btn-cobrar {
+    width: 100%;
+    margin-top: 1.2rem;
+    padding: 0.9rem;
+    font-size: 1.05rem;
+}
+
+.btn-cobrar:disabled {
+    opacity: 0.5;
+}
+
+.fila-cierre {
+    display: block;
+    color: var(--theme-white);
+}
+
+/* Boletos impresos: no se ven en pantalla, solo al imprimir */
+.impresion {
+    display: none;
+}
+
+@media print {
+    body {
+        background-color: #fff;
+    }
+
+    body * {
+        visibility: hidden;
+    }
+
+    .impresion,
+    .impresion * {
+        visibility: visible;
+        color: #000;
+    }
+
+    .impresion {
+        display: block;
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+    }
+
+    .boleto-impreso {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border: 2px dashed #000;
+        border-radius: 10px;
+        padding: 1rem 1.4rem;
+        margin-bottom: 1rem;
+        page-break-inside: avoid;
+    }
+
+    .boleto-impreso h4 {
+        margin: 0 0 0.4rem 0;
+    }
+
+    .boleto-impreso p {
+        margin: 0.15rem 0;
+    }
+
+    .boleto-impreso img {
+        width: 150px;
+    }
+
+    .boleto-codigo {
+        font-weight: 700;
+        letter-spacing: 1px;
+    }
+
+    .boleto-nota {
+        font-size: 0.8rem;
+    }
+}
+
+@media (max-width: 900px) {
+    .taquilla-grid {
+        grid-template-columns: 1fr;
+    }
+}

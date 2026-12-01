@@ -1,4 +1,3 @@
-
 const conexion = require('../config/conexion');
 
 async function obtenerAdministrador(idUsuario) {//info del admin, crear vista 
@@ -84,23 +83,9 @@ async function obtenerProximosEventos() {
 
 async function obtenerIngresosPorEvento() {//actualizar vista, por eso no la puse usar aqui
     const [resultado] = await conexion.query(`
-SELECT
-    E.IDEvento,
-    E.Titulo AS NombreEvento,
-    COALESCE(SUM(DO.Subtotal), 0) AS IngresosTotales
-FROM Evento E
-INNER JOIN Boletos B
-    ON E.IDEvento = B.IDEvento
-INNER JOIN DetalleOrden DO
-    ON B.IDBoleto = DO.IDBoleto
-INNER JOIN Orden O
-    ON DO.IDOrden = O.IDOrden
-INNER JOIN EstadoBoleto EB
-    ON B.IDEstadoBoleto = EB.IDEstadoBoleto
-WHERE O.IDEstadoOrden = 2
-  AND EB.NombreEstado = 'Vendido'
-GROUP BY E.IDEvento, E.Titulo
-        ORDER BY IngresosTotales DESC;
+        SELECT IDEvento, NombreEvento, Estado, IngresosTotales
+        FROM vw_IngresosPorEvento
+        ORDER BY IngresosTotales DESC, NombreEvento ASC
     `);
 
     return resultado;
@@ -161,7 +146,7 @@ async function obtenerUsuarioDetalle(idUsuario) {
 }
 
 //QUERY PARA OBTENER LOS TICKETS DEL USUARIO
-async function obtenerTicketsUsuario(idUsuario) {
+async function obtenerTicketsUsuario(idUsuario) {//hacer vista
     const [resultado] = await conexion.query(`
         SELECT 
         b.CodigoAlfanumerico as Codigo,
@@ -185,7 +170,7 @@ async function obtenerTicketsUsuario(idUsuario) {
 }
 
 //QUERY PARA OBTENER LOS BOLETOS DEVUELTOS EN CASO DE TENERLOS
-async function obtenerDevolucionesUsuario(idUsuario) {
+async function obtenerDevolucionesUsuario(idUsuario) {//hacer vista
     const [resultado] = await conexion.query(`
         SELECT
         b.CodigoAlfanumerico  as Codigo,
@@ -225,4 +210,3 @@ module.exports = {
     obtenerEventosMasVendidos, obtenerUsuarioDetalle, obtenerTicketsUsuario, obtenerDevolucionesUsuario,
     obtenerListaClientes
 };
-
