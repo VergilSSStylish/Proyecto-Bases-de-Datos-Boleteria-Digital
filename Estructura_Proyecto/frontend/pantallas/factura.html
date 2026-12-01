@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CityBox | Mi factura</title>
+    <script src="https://kit.fontawesome.com/21d7f36c31.js" crossorigin="anonymous"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Stack+Sans+Text:wght@200..700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/factura.css">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg py-3 shadow" id="main-navbar">
+        <div class="container">
+            <a href="index.html" aria-label="Ir al inicio">
+                <img src="../assets/logoblanco.png" alt="CityBox" id="img-logo">
+            </a>
+            <div class="invoice-nav-links">
+                <a href="tickets.html">Mis tickets</a>
+                <a href="eventos.html">Explora eventos</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="invoice-page">
+        <p id="invoice-loading" class="invoice-message">Cargando factura...</p>
+        <p id="invoice-error" class="invoice-message invoice-error" hidden></p>
+
+        <article id="invoice-content" class="invoice-paper" hidden>
+            <header class="invoice-header">
+                <div>
+                    <p class="invoice-eyebrow">Comprobante de compra</p>
+                    <h1>Factura</h1>
+                    <p id="invoice-number" class="invoice-number"></p>
+                </div>
+                <div class="company-info">
+                    <h2 id="company-name"></h2>
+                    <p id="company-legal-name"></p>
+                    <p>RTN: <span id="company-rtn"></span></p>
+                    <p id="company-address"></p>
+                    <p id="company-contact"></p>
+                </div>
+            </header>
+
+            <section class="invoice-meta">
+                <div>
+                    <h2>Datos de la factura</h2>
+                    <p>Fecha de emisión: <strong id="invoice-date"></strong></p>
+                    <p>Orden: <strong id="invoice-order"></strong></p>
+                    <p>CAI: <strong id="invoice-cai"></strong></p>
+                    <p>Rango autorizado: <strong id="invoice-range"></strong></p>
+                    <p>Fecha limite de emisión: <strong id="invoice-deadline"></strong></p>
+                </div>
+                <div>
+                    <h2>Cliente</h2>
+                    <p id="customer-name"></p>
+                    <p>RTN: <span id="customer-rtn"></span></p>
+                </div>
+            </section>
+
+            <div class="table-responsive">
+                <table class="table invoice-table">
+                    <thead>
+                        <tr>
+                            <th>Descripción</th>
+                            <th>Precio</th>
+                            <th>Descuento</th>
+                            <th>Tasa ISV</th>
+                            <th>ISV</th>
+                            <th>Subtotal</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody id="invoice-details"></tbody>
+                </table>
+            </div>
+
+            <section class="invoice-totals">
+                <p>Subtotal: <strong id="invoice-subtotal"></strong></p>
+                <p>Descuento: <strong id="invoice-discount"></strong></p>
+                <p>Importe gravado 15%: <strong id="invoice-taxed"></strong></p>
+                <p>Importe exento: <strong id="invoice-exempt"></strong></p>
+                <p>Importe exonerado: <strong id="invoice-exonerated"></strong></p>
+                <p>ISV: <strong id="invoice-isv"></strong></p>
+                <p class="invoice-total">Total pagado: <strong id="invoice-total"></strong></p>
+            </section>
+
+            <footer class="invoice-footer">
+                <p>Gracias por su compra!</p>
+                <div class="invoice-actions">
+                    <button id="btn-print-invoice" class="btn-invoice btn-print" type="button">
+                        <i class="fa-solid fa-print"></i> Imprimir factura
+                    </button>
+                    <a class="btn-invoice btn-tickets" href="tickets.html">
+                        <i class="fa-solid fa-ticket"></i> Ver mis tickets
+                    </a>
+                </div>
+            </footer>
+        </article>
+    </main>
+
+    <script src="../js/facturascript.js"></script>
+</body>
+</html>
