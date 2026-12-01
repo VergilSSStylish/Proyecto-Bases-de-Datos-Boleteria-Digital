@@ -83,9 +83,10 @@ async function obtenerProximosEventos() {
 
 async function obtenerIngresosPorEvento() {//actualizar vista, por eso no la puse usar aqui
     const [resultado] = await conexion.query(`
-        SELECT IDEvento, NombreEvento, Estado, IngresosTotales
-        FROM vw_IngresosPorEvento
-        ORDER BY IngresosTotales DESC, NombreEvento ASC
+        SELECT I.IDEvento, I.NombreEvento, E.Estado, I.IngresosTotales
+        FROM vw_IngresosPorEvento I
+        INNER JOIN Evento E ON E.IDEvento = I.IDEvento
+        ORDER BY I.IngresosTotales DESC, I.NombreEvento ASC
     `);
 
     return resultado;
@@ -203,10 +204,66 @@ async function obtenerListaClientes() {
     return resultado;
 }
 
+//CONSULTAS PARA ENCARGADOS POR LA PARTE DEL ADMIN
+const ROLES_ENCARGADOS = ["Taquilla","Validador"]; //porfavor, no se les ocurra meter otro rol (son las 12:16am, solo quiero dormir)
+//CONSULTA PARA OBTENER LOS ROLES DE LOS ENCARGADOS
+
+async function obtenerRolesEncargado() {
+    const[resultado] = await conexion.query(`
+        SELECT IDTipoUsuario, Nombre FROM TipoUsuario WHERE Nombre IN (?) ORDER BY IDTipoUsuario`,
+        [ROLES_ENCARGADOS]
+    );
+    return resultado;
+}
+
+// LA FUNCION DE AQUI CARGA LA LISTA DE LOS ENCARGADOS 
+
+async function obtenerListaEncargados() {
+    const[resultado] = await conexion.query(`
+            SELECT  U.IDUsuario,
+               CONCAT_WS(' ', u.PNombre, u.SNombre, u.PApellido, u.SApellido) AS Nombre,
+               u.Correo,
+               tu.Nombre AS Rol
+             FROM Usuario AS u
+                    INNER JOIN TipoUsuario as tu on tu.IDTipoUsuario = u.IDTipoUsuario 
+                    WHERE tu.Nombre in (?)
+                    ORDER BY u.IDUsuario`, [ROLES_ENCARGADOS]
+    );
+    return resultado;
+}
+
+//ESTA FUNCION SIRVE PARA EL MODAL DE LOS DETALLES DE CADA ENCARGADO
+
+async function obtenerEncargadoDetalle(idUsuario) {
+    const[resultado] = await conexion.query(`
+        SELECT 
+             CONCAT_WS(' ', u.PNombre, u.SNombre, u.PApellido, u.SApellido) AS Nombre,
+               u.Telefono, u.Correo, u.Genero, u.FechaReg AS FechaReg,
+               u.RTN, tu.Nombre AS Rol
+        FROM Usuario u
+        INNER JOIN TipoUsuario tu on tu.IDTipousuario = u.IDTipousuario
+        WHERE u.IDUsuario = ? AND tu.Nombre in (?)`,
+        [idUsuario, ROLES_ENCARGADOS]
+    );
+    return resultado;
+}
+
+//funcion de insercion, permite crear nuevos encargados por parte del admin (12:31am, quiero dormir)
+
+async function crearEncargado(e) {
+    const [resultado] = await conexion.query(`
+        INSERT INTO Usuario (PNombre, SNombre, PApellido, SApellido, Telefono, Correo, FechaNac, Genero, RTN, PasswordEncriptado, IDTipoUsuario)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+        [e.primerNombre, e.segundoNombre || null, e.primerApellido, e.segundoApellido || null,
+            e.telefono, e.correo, e.fechaNacimiento, e.genero || null, e.rtn || null, e.passwordhash, e.idTipoUsuario]
+    );
+    return resultado.insertId;
+}
+
 
 module.exports = {
     obtenerAdministrador,obtenerIngresos,obtenerBoletosVendidos,obtenerEventosActivos,
     obtenerClientes,obtenerProximosEventos,obtenerIngresosPorEvento,obtenerOcupacionPorZona,
     obtenerEventosMasVendidos, obtenerUsuarioDetalle, obtenerTicketsUsuario, obtenerDevolucionesUsuario,
-    obtenerListaClientes
+    obtenerListaClientes,obtenerRolesEncargado, obtenerListaEncargados, obtenerEncargadoDetalle, crearEncargado
 };
