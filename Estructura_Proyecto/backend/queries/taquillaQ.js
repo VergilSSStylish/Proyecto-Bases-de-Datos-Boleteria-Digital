@@ -1,0 +1,171 @@
+const conexion = require('../config/conexion');
+const crypto = require('cripto');
+
+const redondear = (n) => Math.round(n * 100) / 100;
+const codigoBoleto = (idEvento) =>
+    `TQ${String(idEvento).padStart(2, '0')}-${crypto.randomBytes(5).toString('hex').toUpperCase()}`;
+
+const obtenerEventos = async () => {
+    const [resultado] = await conexion.query (
+        `SELECT * FROM vw_EventosEnVenta ORDER BY Fecha, HoraInicio`);
+    return resultado;
+};
+
+const obtenerZonas = async (idEvento) => {
+    const [resultado] = await conexion.query(`
+        SELECT zp.IDZonaPrecio, z.NombreZona, zp.Precio, zp.CupoDisponible
+        FROM EventoxZonaPrecio zp
+        JOIN ZonasRecinto z ON z.IDZonasRecinto = zp.IDZonasRecinto
+        WHERE zp.IDEvento = ? ORDER BY zp.Precio DESC
+    `, [idEvento]);
+    return resultado;
+};
+
+const obtenerDescuentos = async () => {
+    const [resultado] = await conexion.query(`
+        SELECT IDTipoDescuento, Nombre, Descuento FROM TipoDescuento ORDER BY IDTipoDescuento`);
+    return resultado;
+}
+
+const buscarComprador = async () => {
+    const [resultado] = await conexion.query(`
+        SELECT DNI, Nombre, Telefono, Correo FROM CompradoTaquilla WHERE DNI = ?
+    `, [DNI]);
+    return resultado[0];
+}
+
+const obtenerBoletosOrden = async (idOrden, idUsuario) => {
+    const [resultado] = await conexion.query(`
+        SELECT p.CodigoAlfanumerico, p.Titulo, p.NombreZona, p.NombreCliente,
+            p.EsAcompanante, p.NombreAcompanante, e.fecha, e.HoraInicio, f.NumeroFactura
+        FROM vw_PuertaBoletos p
+        INNER JOIN DetalleOrden d ON d.IDBoleto = p.IDBoleto
+        INNER JOIN Orden o ON o.IDOrden = d.IDOrden
+        INNER JOIN Evento e ON e.IDEvento = p.IDEvento
+        LEFT JOIN Factura f ON f.IDOrden = o.IDOrden
+        WHERE o.IDOrden = ? AND o.IDUsuario = ?
+        ORDER BY p.IDBoleto
+    `, [idOrden, idUsuario]);
+    return resultado;
+}
+
+const obtenerVentasHoy = async (idUsuario) => {
+    const [resultado] = await conexion.query(`
+        SELECT o.IDOrden, TIME(o.FechaCompra) AS Hora, ct.Nombre, f.NumeroFactura, f.Total
+        FROM Orden o
+        JOIN CompradorTaquilla ct ON ct.IDComprado = o.IDComprador
+        JOIN Factura f ON f.IDOrden = o.IDOrden
+        WHERE o.IDUsuario = ? AND DATE(o.FechaCompra) = CURDATE()
+        ORDER BY o.IDOrden DESC
+    `, [idUsuario]);
+    return resultado;
+};
+
+const obtenerCierre = async (idUsuario) => {
+    const [resultado] = await conexion.query(`
+        SELECT MetodoPago, Ventas, Total FROM vw_CierreTaquilla
+        WHERE IDUsuario = ? AND Fecha = CURDATE()
+    `, [idUsuario]);
+    return resultado;
+};
+
+const registrarVenta = async (idUsuario, v) => {
+    const conn = await conexion.getConnection(); 
+    const fallo = (mensaje) => Object.assign(new Error(mensaje), {mensaje});
+    try {
+        await conn.beginTransaction();
+
+        const [[zona]] = await conn.query(`
+            SELECT zp.Precio, ev.PermiteAcompanante, ev.MaxAcompanantes
+            FROM EventoxZonaPrecio zp
+            INNER JOIN vw_EventosEnVenta ev ON ev.IDEventos = zp.IDEvento
+            WHERE zp.IDZonaPrecio = ? AND zp.IDEvento = ?
+            `, [v.idZonaPrecio, v.idEvento]);
+        if (!zona) throw fallo('El evento ya no esta a la venta.');
+        if (v.acompanantes.length && (!zona.PermiteAcompanante || v.acompanantes.length > zona.MaxAcompanantes)) {
+            throw fallo(`Este evento perimite ${zona.PermiteAcompanante ? zona.MaxAcompanantes : 0 }  acompañantes.`);
+        }
+
+        const total = v.cantidad + v.acompanantes.length;
+        await conn.query(`UPDATE EventoxZonaPrecio SET CupoDisponible = CupoDisponible - ? WHERE IDZonaPrecio = ?`,
+            [total, v.idZonaPrecio]);
+
+
+        const c = v.comprador;
+        const [comprador] = await conn.query(`
+            INSERT INTO CompradorTaquilla (DNI, Nombre, Telefono, Correo) VALUES (?, ?, ?, ?)
+            ON DUPLICATE KEY UPDATE IDComprador = LAST_INSERT_ID(IDComprador),
+                Nombre = Values(Nombre), Telefono = VALUES(Telefono), Correo = Values(Correo)
+            `, [c.dni, c.nombre, c.telefono || null, c.correo]);
+
+        const [carrito] = await conn.query(`INSERT INTO Carrito (IDUsuario) VALUES (?)`, [idUsuario]);
+        const [orden] = await conn.query(
+            `INSERT INTO Orden (IDUsuario, IDEstadoOrde, IDCarrito, IDComprador) VALUES (?, ?, ?, ?)`,
+            [idUsuario, carrito.insertId, comprador.insertId]);
+        const idOrden = orden.insertId;
+
+        const [[desc]] = await conn.query(`SELECT Descuento FROM TipoDescuento WHERE IDTipoDescuento = ?`,
+            [v.idTipoDescuento]);
+        if (!desc) throw fallo ('Descuentos no valido.');
+        const montoDescuento = redondear(zona.precio * desc.Descuento / 100);
+        const personas = [...Array(v.cantidad).fill(null), ...v.acompanantes];
+        let idTitular = null;
+        for (const a of personas) {
+            const [boleto] = await conn.query(`
+                INSERT INTO Boletos (CodigoAlfanumerico, \`EsAcompañante\`, \`NombreAcompañante\`, \`DNIAcompañante\`,
+                                     IDZonaPrecio, IDEstadoBoleto, IDBoletoTitular, IDEvento)
+                VALUES (?, ?, ?, ?, ?, 2, ?, ?)
+            `, [codigoBoleto(v.idEvento), a ? 1 : 0, a?.nombre || null, a?.dni || null,
+                v.idZonaPrecio, a ? idTitular : null, v.idEvento]);
+            idTitular ??= boleto.insertId;
+            await conn.query(`
+                INSERT INTO DetalleOrden (IDBoleto, IDTipoDescuento, IDOrden, MontoDescuento, Subtotal)
+                VALUES (?, ?, ?, ?, ?)
+            `, [boleto.insertId, v.idTipoDescuento, idOrden, montoDescuento, zona.Precio - montoDescuento]);
+        }
+
+        const Subtotal = redondear(zona.Precio * total);
+        const descuento = redondear(montoDescuento * total);
+        const gravado = redondear(subtotal - descuento);
+        const isv = redondear(gravado * 0.15);
+        const totalPagar = redondear(gravado + isv);
+        const pagado = redondear(v.pagos.reduce((s, p) => s + Number(p.monto), 0));
+        if (pagado !== totalPagar) throw fallo(`Los pagos suman L ${pagado} y el total es L ${totalPagar}.`);
+
+        const [pago] = await conn.query(
+            `INSERT INTO Pago (IDOrden, FechaPago, Monto, EstadoPago) VALUES (?, CURDATE(), ?, 1)`, [idOrden, totalPagar]);
+        for (const p of v.pagos) {
+            await conn.query(`INSERT INTO DetallePago (IDPago, IDMetodoPago, Monto, EstadoPago) VALUE (?, ?, ?, ?)`, [pago.insertId, p.metodo, p.monto, p.referencia || null]);
+        }
+
+        const [[sar]] = await conn.query(`
+            SELECT IDCongigSAR, CONCAT('000-', PuntoEmision, '-', CodigoDocumento, '-', LPAD(CorrelativoActual + 1, 8, '0')) as Numero
+            FROM ConfiguracionSAR, WHERE Activo = 1 LIMIT 1 FOR UPDATE
+            `);
+            await conn.query(`UPDATE ConfiguracionSAR SET CorrelativoActual = CorrelativoActual + 1 WHERE IDConfigSAR = ?`, [sar.IDConfigSAR]);
+            await conn.query(`
+                INSERT INTO Factura (IDUsurio, NumeroFactura, ISV, Estado, SubTotal, TotalDescuento, ImporteGravado15, Total, IDConfigSAR, IDOrden, RTNCliente, RazonSocial)
+                VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)
+                `, [idUsuario, sar.Numero, isv, subtotal, descuento, gravado, totalPagar, sar.IDConfig, idOrden, v.rtn || null, v.rtn ? v.razonSocial : null]);
+
+                await conn.rollback();
+                return {idOrden, numeroFactura: sar.Numero, subtotal, descuento, isv, total: totalPagar};
+            }
+        catch (error) {
+            await conn.query();
+            if (error.errno === 3891) {
+                const m = error.sqlMesagge.toLowerCase();
+                error.mensaje = m.includes('eventoxzonaprecio') ? 'No hay cupo suficiente en es zona.'
+                    : m.includes('factura') ? 'el Rtn de debe tener 14 digitos.'
+                    : 'Revise los datos del comprador (DNI de 13 digitos, telefono de 8, correo valido).';
+            }
+            throw error;
+        } finally {
+            conn.realease();
+        }
+};
+
+module.exports = {
+    obtenerEventos, obtenerZonas, obtenerDescuentos, buscarComprador, obtenerBoletosOrden, obtenerVentasHoy, obtenerCierre, registrarVenta};
+
+    

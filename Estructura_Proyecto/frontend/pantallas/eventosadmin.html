@@ -13,6 +13,7 @@
 
     <link rel="stylesheet" href="../css/admin.css">
     <link rel="stylesheet" href="../css/eventosadmin.css">
+
 </head>
 
 <body>
@@ -30,8 +31,8 @@
                 <a href="eventosadmin.html" class="active">Eventos</a>
                 <a href="recintos.html">Recintos</a>
                 <a href="facturacionadmin.html">Facturación</a>
-                <a href="configuracionadmin.html"></a>
                 <a href="checkin.html">Puerta</a>
+                <a href="configuracionadmin.html">
                     <i class="fa-solid fa-gear"></i>
                 </a>
             </div>
@@ -40,7 +41,27 @@
 
     <main class="admin-container">
         <h2 class="section-title">Gestión de eventos</h2>
+        <!-- panel de categorías -->
+<section class="admin-card panel-categorias">
 
+    <div class="card-header-admin">
+        <h3 class="card-title">Categorías registradas</h3>
+
+        <button class="btn btn-primary" data-bs-toggle="modal"
+            data-bs-target="#modalCrearCategoria">
+            <i class="fa-solid fa-plus"></i>
+            Crear categoría
+        </button>
+    </div>
+
+    <hr>
+
+    <!-- aquí se mostrarán las categorías de la base de datos -->
+    <div id="lista-categorias" class="grid-categorias">
+    <p class="text-secondary">Cargando categorías...</p>
+</div>
+
+</section>
         <section class="admin-card">
             <div class="card-header-admin">
                 <h3 class="card-title">Eventos registrados</h3>
@@ -59,23 +80,20 @@
                 <input type="search" id="buscar-evento" placeholder="Buscar evento...">
             </div>
 
+            <select id="filtro-estado-evento" class="form-select">
+                    <option value="">Todos los eventos</option>
+                    <option value="1">Activos</option>
+                    <option value="0">Inactivos</option>
+            </select>
+
+
             <!-- aqui se van a renderizar los eventos registrados -->
             <div id="lista-eventos" class="lista-eventos-admin">
 
                 <!-- datos de ejemplo, despues se van a traer de la bd -->
                 <div class="event-item">
                     <div class="event-details">
-                        <span class="event-category">Música</span>
-                        <h4>Noche de Rock</h4>
-
-                        <p>
-                            <i class="fa-solid fa-calendar-days"></i>
-                            Fecha del evento ·
-                            <i class="fa-solid fa-location-dot"></i>
-                            Arena Central
-                        </p>
-
-                        <span class="event-status">Activo</span>
+                     <p class="text-secondary">Cargando eventos...</p>   
                     </div>
 
                     <div class="event-actions">
@@ -94,7 +112,7 @@
                         <button class="btn btn-outline-danger" data-bs-toggle="modal"
                             data-bs-target="#modalEliminarEvento">
                             <i class="fa-solid fa-trash"></i>
-                            Eliminar
+                            Cambiar Estado
                         </button>
                     </div>
                 </div>
@@ -102,7 +120,71 @@
             </div>
         </section>
     </main>
+    <!-- modal para crear categoría -->
+<div class="modal fade" id="modalCrearCategoria" tabindex="-1">
 
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content admin-modal">
+
+            <div class="modal-header">
+                <h5 class="modal-title">Crear categoría</h5>
+
+                <button type="button" class="btn-close btn-close-white"
+                    data-bs-dismiss="modal" aria-label="Cerrar">
+                </button>
+            </div>
+
+            <div class="modal-body">
+
+                <form id="form-crear-categoria">
+
+                    <!-- nombre de la categoría -->
+<div class="mb-3">
+    <label class="form-label" for="nombre-categoria">
+        Nombre de la categoría
+    </label>
+
+    <input type="text" class="form-control"
+        id="nombre-categoria"
+        placeholder="Ej. Música, Deportes, Teatro"
+        maxlength="100"
+        required>
+</div>
+
+<!-- descripción opcional -->
+<div class="mb-3">
+    <label class="form-label" for="descripcion-categoria">
+        Descripción <span class="text-secondary">(Opcional)</span>
+    </label>
+
+    <textarea class="form-control"
+        id="descripcion-categoria"
+        rows="3"
+        maxlength="200"
+        placeholder="Describe brevemente esta categoría..."></textarea>
+</div>
+
+                </form>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button type="button" class="btn btn-outline-secondary"
+                    data-bs-dismiss="modal">
+                    Cancelar
+                </button>
+
+                <button type="submit" form="form-crear-categoria"
+    class="btn btn-primary" id="guardar-categoria">
+    Crear categoría
+</button>
+
+            </div>
+
+        </div>
+    </div>
+</div>
 
     <!-- modal para crear un nuevo evento -->
     <div class="modal fade" id="modalCrearEvento" tabindex="-1">
@@ -133,19 +215,9 @@
                         <!-- las categorias despues se van a traer de la bd -->
                         <div class="mb-3">
                             <label class="form-label">Categorías</label>
-
-                            <div class="categories-container">
-                                <label class="form-check">
-                                    <input type="checkbox" class="form-check-input"
-                                        name="categorias" value="Música">
-                                    Música
-                                </label>
-
-                                <label class="form-check">
-                                    <input type="checkbox" class="form-check-input"
-                                        name="categorias" value="Deportes">
-                                    Deportes
-                                </label>
+                            
+                            <div class="categories-container" id="categorias-crear">
+                                <p class="text-secondary">Cargando categorías...</p>
                             </div>
                         </div>
 
@@ -156,7 +228,6 @@
                                 <label class="form-label" for="crear-recinto">Recinto</label>
                                 <select class="form-select" id="crear-recinto">
                                     <option value="" selected disabled>Seleccionar recinto</option>
-                                    <option>Arena Central</option>
                                 </select>
                             </div>
 
@@ -195,13 +266,13 @@
                                     placeholder="Ej. Casual">
                             </div>
 
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label" for="crear-estado">Estado</label>
-                                <select class="form-select" id="crear-estado">
-                                    <option>Activo</option>
-                                    <option>Inactivo</option>
-                                </select>
-                            </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="crear-estado">Estado</label>
+                            <select class="form-select" id="crear-estado">
+                                <option value="1">Activo</option>
+                                <option value="0">Inactivo</option>
+                            </select>
+                        </div>
                         </div>
 
                         <!-- informacion sobre los acompañantes del evento -->
@@ -283,28 +354,16 @@
                         <!-- las categorias despues se van a traer de la bd -->
                         <div class="mb-3">
                             <label class="form-label">Categorías</label>
-
-                            <div class="categories-container">
-                                <label class="form-check">
-                                    <input type="checkbox" class="form-check-input"
-                                        name="categorias" value="Música">
-                                    Música
-                                </label>
-
-                                <label class="form-check">
-                                    <input type="checkbox" class="form-check-input"
-                                        name="categorias" value="Deportes">
-                                    Deportes
-                                </label>
+                            <div class="categories-container" id="categorias-editar">
+                                <p class="text-secondary">Cargando categorías...</p>
                             </div>
                         </div>
 
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label" for="editar-recinto">Recinto</label>
-                                <select class="form-select" id="editar-recinto">
+                                    <select class="form-select" id="editar-recinto">
                                     <option value="" selected disabled>Seleccionar recinto</option>
-                                    <option>Arena Central</option>
                                 </select>
                             </div>
 
@@ -400,7 +459,7 @@
             <div class="modal-content admin-modal">
 
                 <div class="modal-header">
-                    <h5 class="modal-title">Eliminar evento</h5>
+                    <h5 class="modal-title">Cambiar Estado de evento </h5>
                     <button type="button" class="btn-close btn-close-white"
                         data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
@@ -425,8 +484,8 @@
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
                         Cancelar
                     </button>
-                    <button type="button" class="btn btn-danger" id="confirmar-eliminar">
-                        Eliminar evento
+                    <button type="button" id="confirmar-eliminar-evento">
+                        Desactivar evento
                     </button>
                 </div>
 
@@ -434,124 +493,157 @@
         </div>
     </div>
 
+  <!-- Modal para gestionar entradas -->
+<div class="modal fade" id="modalGestionarEntradas" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content admin-modal">
 
-    <!-- modal para gestionar los precios y la cantidad de boletos por zona -->
-    <div class="modal fade" id="modalGestionarEntradas" tabindex="-1">
-        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-            <div class="modal-content admin-modal">
+            <div class="modal-header">
+                <h5 class="modal-title">Gestionar entradas</h5>
+                <button type="button" class="btn-close btn-close-white"
+                    data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
 
-                <div class="modal-header">
-                    <h5 class="modal-title">Gestionar entradas</h5>
-                    <button type="button" class="btn-close btn-close-white"
-                        data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            <div class="modal-body">
+
+                <!-- Información del evento -->
+                <div class="mb-4">
+                    <h4 id="nombre-evento-entradas"></h4>
+
+                    <p class="event-location">
+                        <i class="fa-solid fa-location-dot"></i>
+                        <span id="recinto-evento-entradas"></span>
+                    </p>
                 </div>
+
+                <!-- Resumen de capacidad -->
+                <div class="row mb-4">
+                    <div class="col-md-6 mb-2">
+                        <div class="capacity-card">
+                            <span>Capacidad del recinto</span>
+                            <h3 id="capacidad-recinto">0</h3>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 mb-2">
+                        <div class="capacity-card">
+                            <span>Boletos asignados</span>
+                            <h3 id="total-boletos-asignados">0</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filtro por zona -->
+                <h6 class="mb-3">Seleccionar zona</h6>
+
+                <div id="filtros-zonas-evento" class="zone-filters">
+                    <!-- Los botones se generan desde JavaScript -->
+                </div>
+
+                <!-- Zona seleccionada -->
+                <div id="lista-zonas-evento">
+                    <p class="text-secondary">Selecciona una zona.</p>
+                </div>
+
+                <!-- Capacidad restante -->
+                <div class="capacity-summary">
+                    <span>Capacidad sin asignar</span>
+                    <strong id="capacidad-restante">0</strong>
+                </div>
+
+                <p class="capacity-note">
+                    <i class="fa-solid fa-circle-info"></i>
+                    La suma de los boletos asignados a todas las zonas no puede
+                    superar la capacidad total del recinto.
+                </p>
+
+                <p id="mensaje-capacidad" class="capacity-error"></p>
+
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary"
+                    data-bs-dismiss="modal">
+                    Cancelar
+                </button>
+
+                <button type="button" class="btn btn-primary"
+                    id="guardar-entradas">
+                    Guardar cambios
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+<!-- Modal para editar categoría -->
+<div class="modal fade" id="modalEditarCategoria" tabindex="-1"
+    aria-labelledby="tituloModalEditarCategoria" aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="tituloModalEditarCategoria">
+                    Editar categoría
+                </h5>
+
+                <button type="button" class="btn-close"
+                    data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+
+            <form id="form-editar-categoria">
 
                 <div class="modal-body">
 
-                    <!-- informacion del evento seleccionado -->
-                    <div class="mb-4">
-                        <h4 id="nombre-evento-entradas">Noche de Rock</h4>
-                        <p class="event-location">
-                            <i class="fa-solid fa-location-dot"></i>
-                            <span id="recinto-evento-entradas">Arena Central</span>
-                        </p>
+                    <input type="hidden" id="editar-id-categoria">
+
+                    <div class="mb-3">
+                        <label for="editar-nombre-categoria" class="form-label">
+                            Nombre de la categoría
+                        </label>
+
+                        <input type="text" class="form-control"
+                            id="editar-nombre-categoria" required>
                     </div>
 
-                    <!-- capacidad del recinto y cantidad de boletos asignados -->
-                    <div class="row mb-4">
-                        <div class="col-md-6 mb-2">
-                            <div class="capacity-card">
-                                <span>Capacidad del recinto</span>
-                                <h3 id="capacidad-recinto">5000</h3>
-                            </div>
-                        </div>
+                    <div class="mb-3">
+                        <label for="editar-descripcion-categoria" class="form-label">
+                            Descripción
+                        </label>
 
-                        <div class="col-md-6 mb-2">
-                            <div class="capacity-card">
-                                <span>Boletos asignados</span>
-                                <h3 id="total-boletos-asignados">80</h3>
-                            </div>
-                        </div>
+                        <textarea class="form-control"
+                            id="editar-descripcion-categoria"
+                            rows="3"></textarea>
                     </div>
-
-                    <h6 class="mb-3">Precios y cupos por zona</h6>
-
-                    <!-- aqui se van a renderizar las zonas que tiene el recinto -->
-                    <div id="lista-zonas-evento">
-
-                        <!-- datos de ejemplo, despues se van a traer de la bd -->
-                        <div class="zone-card">
-                            <div class="zone-header">
-                                <h5>VIP</h5>
-                                <span>Capacidad máxima: 500</span>
-                            </div>
-
-                            <div class="row">
-                                <div class="col-md-6 mb-2">
-                                    <label class="form-label" for="precio-experiencia">Precio (L)</label>
-                                    <input type="number" class="form-control" id="precio-experiencia"
-                                        min="0" step="0.01" value="2500">
-                                </div>
-
-                                <div class="col-md-6 mb-2">
-                                    <label class="form-label" for="cantidad-experiencia">
-                                        Cantidad de boletos
-                                    </label>
-                                    <input type="number" class="form-control" id="cantidad-experiencia"
-                                        min="0" max="500" step="1" value="80">
-                                </div>
-                            </div>
-
-                            <!-- informacion sobre el estado de los boletos de esta zona -->
-                            <div class="zone-stats">
-                                <div class="zone-stat">
-                                    <span>Boletos vendidos</span>
-                                    <strong class="tickets-sold">5</strong>
-                                </div>
-
-                                <div class="zone-stat">
-                                    <span>Boletos reservados</span>
-                                    <strong class="tickets-reserved">3</strong>
-                                </div>
-
-                                <div class="zone-stat">
-                                    <span>Boletos disponibles</span>
-                                    <strong class="tickets-available">72</strong>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-
-                    <!-- despues se va a calcular la capacidad que queda sin asignar -->
-                    <div class="capacity-summary">
-                        <span>Capacidad sin asignar</span>
-                        <strong id="capacidad-restante">4920</strong>
-                    </div>
-
-                    <p class="capacity-note">
-                        <i class="fa-solid fa-circle-info"></i>
-                        La cantidad de boletos no puede superar la capacidad máxima de cada zona.
-                    </p>
 
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                    <button type="button" class="btn btn-secondary"
+                        data-bs-dismiss="modal">
                         Cancelar
                     </button>
-                    <button type="button" class="btn btn-primary" id="guardar-entradas">
+
+                    <button type="submit" class="btn btn-primary"
+                        id="guardar-edicion-categoria">
                         Guardar cambios
                     </button>
                 </div>
 
-            </div>
+            </form>
+
         </div>
     </div>
-
+</div>
     <!-- script de bootstrap para abrir y cerrar los modales -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
-
+    <script src="../js/categoriadminscript.js"></script>
+<script src="../js/entradascript.js"></script>
+<script src="../js/eventosadminscript.js"></script>
+      <script src="../js/protegeradmin.js"></script>
 </body>
 
 </html>

@@ -31,8 +31,8 @@
                 <a href="eventosadmin.html">Eventos</a>
                 <a href="recintos.html">Recintos</a>
                 <a href="facturacionadmin.html">Facturación</a>
-                <a href="configuracionadmin.html"></a>
                 <a href="checkin.html">Puerta</a>
+                <a href="configuracionadmin.html">
                     <i class="fa-solid fa-gear"></i>
                 </a>
             </div>
@@ -54,11 +54,12 @@
                 </div>
 
             </div>
-
-            <button class="btn btn-outline-danger logout-btn" id="logout-btn">
-                <i class="fa-solid fa-right-from-bracket"></i>
-                Cerrar sesión
-            </button>
+        <button class="btn btn-outline-danger logout-btn"
+                id="logout-btn"
+                type="button">
+            <i class="fa-solid fa-right-from-bracket"></i>
+            Cerrar sesión
+        </button>
 
         </section>
 
@@ -145,11 +146,42 @@
             </div>
 
         </section>
+
+        <section class="admin-card ranking-section">
+            <div class="card-header-admin">
+                <h3 class="card-title">
+                    <i class="fa-solid fa-trophy"></i>
+                    Top 10 eventos más vendidos
+                </h3>
+            </div>
+            <hr>
+            <div id="ranking-eventos" class="ranking-list">
+                <p class="empty-message">Cargando ranking...</p>
+            </div>
+        </section>
+
+        <section class="admin-card proximos-section">
+            <div class="card-header-admin">
+                <h3 class="card-title">
+                    <i class="fa-solid fa-calendar-days"></i>
+                    Próximos eventos
+                </h3>
+                <a href="eventosadmin.html" class="btn btn-primary">
+                    <i class="fa-solid fa-plus"></i> Crear evento
+                </a>
+            </div>
+            <hr>
+            <div id="lista-eventos" class="proximos-grid">
+                <p class="empty-message">Cargando eventos...</p>
+            </div>
+        </section>
+
         <hr>
     </section>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="../js/adminscript.js"></script>
+    <script src="../js/protegeradmin.js"></script>
 </body>
 
 </html>
