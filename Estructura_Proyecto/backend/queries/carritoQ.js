@@ -255,6 +255,7 @@ const eliminarLocalidadCarrito = async (idUsuario, idZonaPrecio) => {
 //confirma la compra
 const confirmarCompra = async (idUsuario, idTipoDescuento, idTarjeta) => {
     const conn = await conexion.getConnection();
+    const redondear = monto => Number(Number(monto).toFixed(2));
     try {
         await conn.beginTransaction();
         await limpiarReservasExpiradas(conn);
@@ -265,18 +266,22 @@ const confirmarCompra = async (idUsuario, idTipoDescuento, idTarjeta) => {
                 r.IDReserva,
                 b.IDBoleto,
                 ezp.Precio,
-                e.TipoImporte
+                e.TipoImporte,
+                e.Titulo,
+                e.Fecha,
+                zr.NombreZona
             FROM Carrito c
             INNER JOIN Reserva r ON c.IDCarrito = r.IDCarrito AND r.Estado = 1 AND r.FechaExpiracion > NOW()
             INNER JOIN Boletos b ON r.IDBoleto = b.IDBoleto AND b.IDEstadoBoleto = 5
             INNER JOIN EventoxZonaPrecio ezp ON b.IDZonaPrecio = ezp.IDZonaPrecio
             INNER JOIN Evento e ON b.IDEvento = e.IDEvento
+            INNER JOIN ZonasRecinto zr ON ezp.IDZonasRecinto = zr.IDZonasRecinto
             WHERE c.IDUsuario = ?
             FOR UPDATE
         `, [idUsuario]);
 
         if (boletosReservados.length === 0) {
-            throw new Error('Tu reserva ha expirado o el carrito está vacío.');
+            throw new Error('Reserva Expirada o carrito vacío');
         }
 
         // Validar descuento
@@ -296,7 +301,7 @@ const confirmarCompra = async (idUsuario, idTipoDescuento, idTarjeta) => {
                 [idTarjeta, idUsuario]
             );
             if (tarjetas.length === 0) {
-                throw new Error('El método de pago seleccionado no es válido.');
+                throw new Error('Metodo de pago no valido');
             }
             tarjetaValidaId = tarjetas[0].IDTarjeta;
             idMetodoPago = 2; // 'Tarjeta'
@@ -312,8 +317,15 @@ const confirmarCompra = async (idUsuario, idTipoDescuento, idTarjeta) => {
         const idOrden = resOrden.insertId;
 
         //Insertar el detalle y calcular el ISV despues del descuento por boleto
-        let subTotal = 0;
-        let subTotalG15 = 0;
+        const importesFactura = {
+            subtotal: 0,
+            descuento: 0,
+            gravado15: 0,
+            exento: 0,
+        };
+
+        const detallesFactura = [];
+
         for (const boleto of boletosReservados) {
             const precio = Number(boleto.Precio);
             if (!Number.isFinite(precio) || precio < 0) {
@@ -324,47 +336,159 @@ const confirmarCompra = async (idUsuario, idTipoDescuento, idTarjeta) => {
                 throw new Error('El tipo de importe de evento no valido');
             }
 
-            const montoDescuento = Number((precio * porcentajeDesc).toFixed(2));
-            const subtotalLinea = Number((precio - montoDescuento).toFixed(2));
-            subTotal += subtotalLinea;
+            const descuentoLinea = redondear(precio * porcentajeDesc);
+            const importeLinea = redondear(precio - descuentoLinea);
+
+            importesFactura.subtotal += precio;
+            importesFactura.descuento += descuentoLinea;
 
             if (boleto.TipoImporte === 'G15') {
-                subTotalG15 += subtotalLinea;
+                importesFactura.gravado15 += importeLinea;
+            } else {
+                importesFactura.exento += importeLinea;
             }
 
-            await conn.query(`
-                INSERT INTO DetalleOrden (IDBoleto, IDTipoDescuento, IDOrden, MontoDescuento, Subtotal)
-                VALUES (?, ?, ?, ?, ?)
-            `, [boleto.IDBoleto, tipoDesc.IDTipoDescuento, idOrden, montoDescuento, subtotalLinea]);
+            detallesFactura.push({
+                IDBoleto: boleto.IDBoleto,
+                Descripcion: `ID: ${boleto.IDBoleto} - ${boleto.Titulo} - Zona ${boleto.NombreZona}`,
+                PrecioUnitario: precio,
+                Descuento: descuentoLinea,
+                TipoImporte: boleto.TipoImporte,
+                subtotal: importeLinea
+            });
+
+            await conn.query(`INSERT INTO DetalleOrden
+            (IDBoleto, IDTipoDescuento, IDOrden, MontoDescuento, Subtotal)
+            VALUES (?,?,?,?,?)
+                `, [
+                    boleto.IDBoleto,
+                    tipoDesc.IDTipoDescuento,
+                    idOrden,
+                    descuentoLinea,
+                    importeLinea
+                ]);
         }
 
-        subTotal = Number(subTotal.toFixed(2));
-        subTotalG15 = Number(subTotalG15.toFixed(2));
-        const isvTotal = Number((subTotalG15 * 0.15).toFixed(2));
-        const totalOrden = Number((subTotal + isvTotal).toFixed(2));
+        importesFactura.subtotal = redondear(importesFactura.subtotal);
+        importesFactura.descuento = redondear(importesFactura.descuento);
+        importesFactura.gravado15 = redondear(importesFactura.gravado15);
+        importesFactura.exento = redondear(importesFactura.exento);
 
-        //registrar pago y detallePago
+        const isvTotal = redondear(importesFactura.gravado15 * 0.15);
+        const totalOrden = redondear(importesFactura.gravado15
+            + importesFactura.exento
+            + isvTotal);
+
+        const [configuracionesSAR] = await conn.query(`
+            SELECT IDConfigSAR, CodigoDocumento, PuntoEmision,
+                RangoInicial, RangoFinal, CorrelativoActual
+            FROM ConfiguracionSAR
+            WHERE Activo = 1
+              AND TipoDocumento = 'Factura'
+              AND FechaLimiteEmision >= CURDATE()
+        `);
+
+        if (configuracionesSAR.length === 0) {
+            throw new Error('Sin configuración SAR activa o vigente.');
+        }
+
+        const configSAR = configuracionesSAR[0];
+        const correlativo = Number(configSAR.CorrelativoActual);
+        const rangoInicial = Number(configSAR.RangoInicial);
+        const rangoFinal = Number(configSAR.RangoFinal);
+
+        if (
+            !Number.isSafeInteger(correlativo) ||
+            correlativo < rangoInicial ||
+            correlativo > rangoFinal
+        ) {
+            throw new Error('Correlativo SAR fuera de rango.');
+        }
+
+        const numeroFactura =
+            `000-${configSAR.PuntoEmision}-${configSAR.CodigoDocumento}-${String(correlativo).padStart(8, '0')}`;
+
+        const [resFactura] = await conn.query(`INSERT INTO Factura (
+            IDUsuario, NumeroFactura,FechaEmision,ISV,
+            Estado,Subtotal,TotalDescuento,ImporteExento,
+            ImporteExonerado, ImporteGravado15, ImporteGravado18,Total,
+            IDConfigSAR, IDOrden) VALUES (
+            ?,?, NOW() , ? ,
+            1 , ? ,?, ? ,
+            0, ? , 0,?, ? ,
+            ?
+            )`, [
+            idUsuario,numeroFactura,
+            isvTotal, importesFactura.subtotal,
+            importesFactura.descuento,
+            importesFactura.exento,
+            importesFactura.gravado15,
+            totalOrden,
+            configSAR.IDConfigSAR, idOrden
+        ]);
+
+        const idFactura = resFactura.insertId;
+
+        await conn.query(`UPDATE ConfiguracionSAR
+            SET CorrelativoActual = ?
+            WHERE IDConfigSAR = ?`, [correlativo + 1, configSAR.IDConfigSAR]);
+
+        for (const detalle of detallesFactura) {
+            const tasaISV = detalle.TipoImporte === 'G15' ? 0.15 : 0;
+            const isvLinea = redondear(detalle.subtotal * tasaISV);
+            const totalDetalle = redondear(detalle.subtotal + isvLinea);
+
+            await conn.query(`INSERT INTO DetalleFactura (
+                IDBoleto, IDFactura, Descripcion, PrecioUnitario,
+                Descuento, TasaISV, ISV, Subtotal, TotalDetalle
+            ) VALUES (
+                ?, ?, ?, ?, ?, ?, ?, ?, ?
+            )`, [
+                detalle.IDBoleto,
+                idFactura,
+                detalle.Descripcion,
+                detalle.PrecioUnitario,
+                detalle.Descuento,
+                tasaISV,
+                isvLinea,
+                detalle.subtotal,
+                totalDetalle
+            ]);
+        }
+
         const [resPago] = await conn.query(`
             INSERT INTO Pago (IDOrden, FechaPago, Monto, EstadoPago)
             VALUES (?, CURDATE(), ?, 1)
         `, [idOrden, totalOrden]);
 
         const referencia = `CBX-${Date.now()}-${idOrden}`;
+
         await conn.query(`
             INSERT INTO DetallePago (IDTarjeta, IDPago, IDMetodoPago, Monto, Referencia, FechaTransaccion)
             VALUES (?, ?, ?, ?, ?, NOW())
         `, [tarjetaValidaId, resPago.insertId, idMetodoPago, totalOrden, referencia]);
 
-        //actualizar boletos a vendido y cerrar reservas
-        const idsBoletos = boletosReservados.map(b => b.IDBoleto);
-        const idsReservas = boletosReservados.map(r => r.IDReserva);
+        const idsBoletos = boletosReservados.map(boleto => boleto.IDBoleto);
+        const idsReservas = boletosReservados.map(boleto => boleto.IDReserva);
 
-        await conn.query(`UPDATE Boletos SET IDEstadoBoleto = 2 WHERE IDBoleto IN (?)`, [idsBoletos]);
-        await conn.query(`UPDATE Reserva SET Estado = 0 WHERE IDReserva IN (?)`, [idsReservas]);
+        await conn.query(
+            `UPDATE Boletos SET IDEstadoBoleto = 2 
+            WHERE IDBoleto IN (?)`,
+            [idsBoletos]
+        );
+
+        await conn.query(
+            `UPDATE Reserva SET Estado = 0 
+            WHERE IDReserva IN (?)`,
+            [idsReservas]
+        );
 
         await conn.commit();
+
         return {
             idOrden,
+            idFactura,
+            numeroFactura,
             totalPagado: totalOrden,
             isvTotal,
             cantidadBoletos: idsBoletos.length,

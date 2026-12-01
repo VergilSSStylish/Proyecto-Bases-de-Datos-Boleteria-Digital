@@ -364,8 +364,8 @@ btnConfirmarOrden.addEventListener('click', async () => {
         }
 
         if (intervaloTemporizador) clearInterval(intervaloTemporizador);
-        alert(`${resultado.mensaje}\nOrden #${resultado.idOrden} • Total pagado: ${formatearMoneda(resultado.totalPagado)}`);
-        window.location.href = 'tickets.html';
+        alert(`${resultado.mensaje}\nFactura ${resultado.numeroFactura}\nTotal pagado: ${formatearMoneda(resultado.totalPagado)}`);
+        window.location.href = `factura.html?idFactura=${encodeURIComponent(resultado.idFactura)}`;
     } catch (error) {
         console.error('Error al confirmar orden:', error);
         alert('Ocurrió un error de conexión al procesar tu pago.');

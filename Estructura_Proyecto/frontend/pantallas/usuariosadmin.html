@@ -19,7 +19,7 @@
   
 <body>
 
-    <!-- misma barra de navegacion que se utiliza en el dashboard -->
+    <!-- la barra de navegacion del admin -->
     <header class="header">
         <nav class="admin-navbar">
 
@@ -33,7 +33,14 @@
                 <a href="eventosadmin.html">Eventos</a>
                 <a href="recintos.html">Recintos</a>
                 <a href="facturacionadmin.html">Facturación</a>
-                <a href="checkin.html">Puerta</a>
+                <details class="ver-como">
+                    <summary>Ver como</summary>
+                    <div class="ver-como-menu">
+                        <a href="checkin.html">Puerta</a>
+                        <a href="taquilla.html">Taquilla</a>
+                        <a href="eventos.html">Cliente</a>
+                    </div>
+                </details>
                 <a href="configuracionadmin.html">
                     <i class="fa-solid fa-gear"></i>
                 </a>
@@ -44,60 +51,148 @@
 
     <main class="admin-container">
 
-        <h2 class="section-title">Usuarios registrados</h2>
+    <h2 class="section-title">Usuarios registrados</h2>
 
-        <!--se muesrtran los clientes registrados -->
-        <section class="admin-card">
+    <section class="admin-card">
 
-            <div class="card-header-admin">
+        <div class="card-header-admin">
 
-                <h3 class="card-title">Clientes</h3>
+            <div class="d-flex gap-2">
+                <button id="tab-clientes" class="btn btn-primary">Clientes</button>
+                <button id="tab-encargados" class="btn btn-outline-primary">Encargados</button>
+            </div>
 
-                <!-- buscador para encontrar a un cliente por su nombre o correo -->
-                <div class="search-container">
+            <div class="d-flex align-items-center gap-3 flex-wrap">
+                <button id="btn-crear" class="btn btn-primary" style="display:none;"
+                        data-bs-toggle="modal" data-bs-target="#modal-crear">
+                    <i class="fa-solid fa-plus"></i> Crear encargado
+                </button>
+
+                <div class="search-container" style="margin-bottom:0;">
                     <i class="fa-solid fa-magnifying-glass"></i>
-
-                    <input type="search"
-                           id="buscar-cliente"
-                           placeholder="Buscar cliente...">
+                    <input type="search" id="buscar-cliente" placeholder="Buscar...">
                 </div>
-
             </div>
 
-            <hr>
+        </div>
 
-            <!-- tabla para renderizar los datos de los clientes -->
-            <div class="table-responsive">
+        <hr>
 
-                <table class="table table-dark admin-table">
+        <div class="table-responsive">
+            <table class="table table-dark admin-table">
+                <thead>
+                    <tr id="encabezado-tabla"></tr>
+                </thead>
+                <tbody id="lista-clientes">
+                    <tr><td colspan="4" class="text-center">Cargando...</td></tr>
+                </tbody>
+            </table>
+        </div>
 
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Nombre</th>
-                            <th>Correo electrónico</th>
-                        </tr>
-                    </thead>
+        <div class="table-footer">
+            <div class="pagination-admin" id="paginacion"></div>
+        </div>
 
-                    <tbody id="lista-clientes">
-                        <tr><td colspan="4" class="text-center">Cargando clientes...</td></tr> 
-                    </tbody>
+    </section>
 
-                </table>
+</main>
 
+<!-- Modal detalle de encargado -->
+<div class="modal fade" id="modal-detalle" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content admin-modal">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fa-solid fa-user"></i> Detalle del encargado</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
-
-            <div class="table-footer">
-
-              <div class="pagination-admin" id="paginacion"></div>
-
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-12"><small class="text-secondary">Nombre completo</small><div id="d-nombre">—</div></div>
+                    <div class="col-6"><small class="text-secondary">Teléfono</small><div id="d-telefono">—</div></div>
+                    <div class="col-6"><small class="text-secondary">Género</small><div id="d-genero">—</div></div>
+                    <div class="col-12"><small class="text-secondary">Correo</small><div id="d-correo">—</div></div>
+                    <div class="col-6"><small class="text-secondary">Rol</small><div id="d-rol">—</div></div>
+                    <div class="col-6"><small class="text-secondary">Fecha de registro</small><div id="d-fecha">—</div></div>
+                    <div class="col-12"><small class="text-secondary">RTN</small><div id="d-rtn">—</div></div>
+                </div>
             </div>
+        </div>
+    </div>
+</div>
 
-        </section>
+<!-- modal para la creacion del encargado, mucha chamabra crear otra pantalla-->
+<div class="modal fade" id="modal-crear" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content admin-modal">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fa-solid fa-user-plus"></i> Crear encargado</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="form-crear" novalidate>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="c-pnombre">Primer nombre *</label>
+                            <input class="form-control" id="c-pnombre" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="c-snombre">Segundo nombre</label>
+                            <input class="form-control" id="c-snombre">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="c-papellido">Primer apellido *</label>
+                            <input class="form-control" id="c-papellido" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="c-sapellido">Segundo apellido</label>
+                            <input class="form-control" id="c-sapellido">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="c-telefono">Teléfono *</label>
+                            <input class="form-control" id="c-telefono" inputmode="numeric" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="c-correo">Correo *</label>
+                            <input class="form-control" id="c-correo" type="email" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="c-fecha">Fecha de nacimiento *</label>
+                            <input class="form-control" id="c-fecha" type="date" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="c-genero">Género</label>
+                            <select class="form-select" id="c-genero">
+                                <option value="">No especificado</option>
+                                <option value="F">Femenino</option>
+                                <option value="M">Masculino</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="c-rtn">RTN (14 dígitos)</label>
+                            <input class="form-control" id="c-rtn" inputmode="numeric" maxlength="14">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="c-rol">Rol *</label>
+                            <select class="form-select" id="c-rol" required></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="c-password">Contraseña * (mín. 8)</label>
+                            <input class="form-control" id="c-password" type="password" minlength="8" required>
+                        </div>
+                    </div>
+                    <div id="c-error" class="text-danger mt-3" style="display:none;"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Crear encargado</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
-    </main>
-    
-    <script src="../js/usuariosadminscript.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../js/usuariosadminscript.js"></script>
 
          <script src="../js/protegeradmin.js"></script>
 </body>

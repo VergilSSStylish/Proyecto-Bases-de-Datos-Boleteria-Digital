@@ -82,6 +82,42 @@ textarea {
     font-size: 1.2rem;
 }
 
+.ver-como {
+    position: relative;
+}
+
+.ver-como summary {
+    color: var(--theme-white);
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    list-style: none;
+}
+
+.ver-como summary::after {
+    content: " ▾";
+}
+
+.ver-como[open] summary,
+.ver-como summary:hover {
+    color: var(--theme-blue);
+}
+
+.ver-como-menu {
+    position: absolute;
+    top: 160%;
+    right: 0;
+    min-width: 170px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 18px;
+    background-color: var(--theme-gray);
+    border: 1px solid var(--theme-light-gray);
+    border-radius: 10px;
+    z-index: 1100;
+}
+
 .admin-container {
     max-width: 1200px;
     margin: auto;
