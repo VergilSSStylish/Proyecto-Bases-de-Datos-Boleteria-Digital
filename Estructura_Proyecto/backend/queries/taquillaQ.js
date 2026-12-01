@@ -1,5 +1,5 @@
 const conexion = require('../config/conexion');
-const crypto = require('cripto');
+const crypto = require('crypto');
 
 const redondear = (n) => Math.round(n * 100) / 100;
 const codigoBoleto = (idEvento) =>
