@@ -386,7 +386,6 @@ const confirmarCompra = async (idUsuario, idTipoDescuento, idTarjeta) => {
             WHERE Activo = 1
               AND TipoDocumento = 'Factura'
               AND FechaLimiteEmision >= CURDATE()
-            ORDER BY FechaLimiteEmision ASC, IDConfigSAR DESC
         `);
 
         if (configuracionesSAR.length === 0) {

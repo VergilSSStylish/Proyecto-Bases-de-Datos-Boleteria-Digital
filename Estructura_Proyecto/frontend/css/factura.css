@@ -1,0 +1,272 @@
+:root {
+    --font-family-base: 'Stack Sans Text', sans-serif;
+    --theme-black: #0C1014;
+    --theme-blue: #18468a;
+    --theme-white: #ffffff;
+    --theme-gray: #171B1F;
+    --theme-light-gray: #212529;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--theme-black);
+    color: var(--theme-white);
+    font-family: var(--font-family-base);
+}
+
+#main-navbar {
+    background: var(--theme-black);
+}
+
+#img-logo {
+    width: 120px;
+}
+
+.invoice-nav-links {
+    display: flex;
+    gap: 1.5rem;
+}
+
+.invoice-nav-links a {
+    color: var(--theme-white);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.invoice-nav-links a:hover {
+    color: var(--theme-blue);
+}
+
+.invoice-page {
+    min-height: calc(100vh - 76px);
+    padding: 2rem 1rem;
+}
+
+.invoice-paper {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 2.5rem;
+    border: 1px solid var(--theme-light-gray);
+    border-radius: 16px;
+    background: var(--theme-gray);
+    box-shadow: 0 8px 24px rgba(48, 78, 209, 0.35);
+}
+
+.invoice-header,
+.invoice-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 2rem;
+}
+
+.invoice-header {
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid #3b4148;
+}
+
+.invoice-eyebrow {
+    margin-bottom: 0.3rem;
+    color: #aab4c0;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.8rem;
+}
+
+.invoice-header h1 {
+    margin: 0;
+    font-size: 2.2rem;
+}
+
+.invoice-number {
+    margin: 0.5rem 0 0;
+    color: #8db9ff;
+    font-weight: 700;
+}
+
+.company-info {
+    max-width: 420px;
+    text-align: right;
+}
+
+.company-info h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.2rem;
+}
+
+.company-info p,
+.invoice-meta p {
+    margin: 0.25rem 0;
+    color: #d1d5db;
+    overflow-wrap: anywhere;
+}
+
+.invoice-meta {
+    margin: 1.5rem 0;
+}
+
+.invoice-meta h2 {
+    margin-bottom: 0.7rem;
+    font-size: 1rem;
+    color: #8db9ff;
+}
+
+.invoice-meta > div {
+    min-width: 0;
+}
+
+.invoice-table {
+    margin: 1.5rem 0;
+    color: var(--theme-white);
+    vertical-align: middle;
+}
+
+.invoice-table th {
+    color: #aab4c0;
+    font-size: 0.82rem;
+    white-space: nowrap;
+}
+
+.invoice-table td {
+    border-color: #3b4148;
+    font-size: 0.9rem;
+}
+
+.invoice-totals {
+    width: min(100%, 380px);
+    margin-left: auto;
+}
+
+.invoice-totals p {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0.55rem 0;
+}
+
+.invoice-total {
+    padding-top: 0.75rem;
+    border-top: 1px solid #3b4148;
+    font-size: 1.15rem;
+}
+
+.invoice-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 2rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid #3b4148;
+}
+
+.invoice-footer > p {
+    margin: 0;
+    color: #aab4c0;
+}
+
+.invoice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.btn-invoice {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.65rem 1rem;
+    border: 1px solid var(--theme-blue);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--theme-white);
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.btn-invoice:hover {
+    background: var(--theme-blue);
+    color: var(--theme-white);
+}
+
+.invoice-message {
+    max-width: 1000px;
+    margin: 2rem auto;
+    color: var(--theme-white);
+    text-align: center;
+}
+
+.invoice-error {
+    color: #ff8c8c;
+}
+
+@media (max-width: 700px) {
+    .invoice-paper {
+        padding: 1.25rem;
+    }
+
+    .invoice-header,
+    .invoice-meta,
+    .invoice-footer {
+        flex-direction: column;
+    }
+
+    .company-info {
+        text-align: left;
+    }
+
+    .invoice-actions {
+        width: 100%;
+    }
+
+    .btn-invoice {
+        flex: 1;
+    }
+}
+
+@media print {
+    body {
+        background: #fff;
+        color: #111;
+    }
+
+    #main-navbar,
+    .invoice-actions,
+    #invoice-loading,
+    #invoice-error {
+        display: none !important;
+    }
+
+    .invoice-page {
+        min-height: 0;
+        padding: 0;
+    }
+
+    .invoice-paper {
+        max-width: none;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: #fff;
+        box-shadow: none;
+        color: #111;
+    }
+
+    .company-info p,
+    .invoice-meta p,
+    .invoice-table,
+    .invoice-footer > p {
+        color: #111;
+    }
+
+    .invoice-table th,
+    .invoice-meta h2,
+    .invoice-number {
+        color: #000000;
+    }
+}
