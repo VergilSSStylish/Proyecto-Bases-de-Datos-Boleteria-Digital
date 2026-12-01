@@ -27,17 +27,16 @@ const obtenerDescuentos = async () => {
     return resultado;
 }
 
-const buscarComprador = async () => {
+const buscarComprador = async (dni) => {
     const [resultado] = await conexion.query(`
-        SELECT DNI, Nombre, Telefono, Correo FROM CompradoTaquilla WHERE DNI = ?
-    `, [DNI]);
+        SELECT DNI, Nombre, Telefono, Correo FROM CompradorTaquilla WHERE DNI = ?`, [dni]);
     return resultado[0];
 }
 
 const obtenerBoletosOrden = async (idOrden, idUsuario) => {
     const [resultado] = await conexion.query(`
         SELECT p.CodigoAlfanumerico, p.Titulo, p.NombreZona, p.NombreCliente,
-            p.EsAcompanante, p.NombreAcompanante, e.fecha, e.HoraInicio, f.NumeroFactura
+            p.EsAcompanante, p.NombreAcompanante, e.Fecha, e.HoraInicio, f.NumeroFactura
         FROM vw_PuertaBoletos p
         INNER JOIN DetalleOrden d ON d.IDBoleto = p.IDBoleto
         INNER JOIN Orden o ON o.IDOrden = d.IDOrden
@@ -53,7 +52,7 @@ const obtenerVentasHoy = async (idUsuario) => {
     const [resultado] = await conexion.query(`
         SELECT o.IDOrden, TIME(o.FechaCompra) AS Hora, ct.Nombre, f.NumeroFactura, f.Total
         FROM Orden o
-        JOIN CompradorTaquilla ct ON ct.IDComprado = o.IDComprador
+        JOIN CompradorTaquilla ct ON ct.IDComprador = o.IDComprador
         JOIN Factura f ON f.IDOrden = o.IDOrden
         WHERE o.IDUsuario = ? AND DATE(o.FechaCompra) = CURDATE()
         ORDER BY o.IDOrden DESC
@@ -78,7 +77,7 @@ const registrarVenta = async (idUsuario, v) => {
         const [[zona]] = await conn.query(`
             SELECT zp.Precio, ev.PermiteAcompanante, ev.MaxAcompanantes
             FROM EventoxZonaPrecio zp
-            INNER JOIN vw_EventosEnVenta ev ON ev.IDEventos = zp.IDEvento
+            INNER JOIN vw_EventosEnVenta ev ON ev.IDEvento = zp.IDEvento
             WHERE zp.IDZonaPrecio = ? AND zp.IDEvento = ?
             `, [v.idZonaPrecio, v.idEvento]);
         if (!zona) throw fallo('El evento ya no esta a la venta.');
@@ -100,14 +99,14 @@ const registrarVenta = async (idUsuario, v) => {
 
         const [carrito] = await conn.query(`INSERT INTO Carrito (IDUsuario) VALUES (?)`, [idUsuario]);
         const [orden] = await conn.query(
-            `INSERT INTO Orden (IDUsuario, IDEstadoOrde, IDCarrito, IDComprador) VALUES (?, ?, ?, ?)`,
+            `INSERT INTO Orden (IDUsuario, IDEstadoOrden, IDCarrito, IDComprador) VALUES (?, 2, ?, ?)`,
             [idUsuario, carrito.insertId, comprador.insertId]);
         const idOrden = orden.insertId;
 
         const [[desc]] = await conn.query(`SELECT Descuento FROM TipoDescuento WHERE IDTipoDescuento = ?`,
             [v.idTipoDescuento]);
-        if (!desc) throw fallo ('Descuentos no valido.');
-        const montoDescuento = redondear(zona.precio * desc.Descuento / 100);
+        if (!desc) throw fallo ('Descuento no valido.');
+        const montoDescuento = redondear(zona.Precio * desc.Descuento / 100);
         const personas = [...Array(v.cantidad).fill(null), ...v.acompanantes];
         let idTitular = null;
         for (const a of personas) {
@@ -124,7 +123,7 @@ const registrarVenta = async (idUsuario, v) => {
             `, [boleto.insertId, v.idTipoDescuento, idOrden, montoDescuento, zona.Precio - montoDescuento]);
         }
 
-        const Subtotal = redondear(zona.Precio * total);
+        const subtotal = redondear(zona.Precio * total);
         const descuento = redondear(montoDescuento * total);
         const gravado = redondear(subtotal - descuento);
         const isv = redondear(gravado * 0.15);
@@ -135,37 +134,38 @@ const registrarVenta = async (idUsuario, v) => {
         const [pago] = await conn.query(
             `INSERT INTO Pago (IDOrden, FechaPago, Monto, EstadoPago) VALUES (?, CURDATE(), ?, 1)`, [idOrden, totalPagar]);
         for (const p of v.pagos) {
-            await conn.query(`INSERT INTO DetallePago (IDPago, IDMetodoPago, Monto, EstadoPago) VALUE (?, ?, ?, ?)`, [pago.insertId, p.metodo, p.monto, p.referencia || null]);
+            await conn.query(`INSERT INTO DetallePago (IDPago, IDMetodoPago, Monto, Referencia) VALUE (?, ?, ?, ?)`, [pago.insertId, p.metodo, p.monto, p.referencia || null]);
         }
 
         const [[sar]] = await conn.query(`
-            SELECT IDCongigSAR, CONCAT('000-', PuntoEmision, '-', CodigoDocumento, '-', LPAD(CorrelativoActual + 1, 8, '0')) as Numero
-            FROM ConfiguracionSAR, WHERE Activo = 1 LIMIT 1 FOR UPDATE
+            SELECT IDConfigSAR, CONCAT('000-', PuntoEmision, '-', CodigoDocumento, '-', LPAD(CorrelativoActual + 1, 8, '0')) as Numero
+            FROM ConfiguracionSAR WHERE Activo = 1 LIMIT 1 FOR UPDATE
             `);
             await conn.query(`UPDATE ConfiguracionSAR SET CorrelativoActual = CorrelativoActual + 1 WHERE IDConfigSAR = ?`, [sar.IDConfigSAR]);
             await conn.query(`
-                INSERT INTO Factura (IDUsurio, NumeroFactura, ISV, Estado, SubTotal, TotalDescuento, ImporteGravado15, Total, IDConfigSAR, IDOrden, RTNCliente, RazonSocial)
+                INSERT INTO Factura (IDUsuario, NumeroFactura, ISV, Estado, SubTotal, TotalDescuento, ImporteGravado15, Total, IDConfigSAR, IDOrden, RTNCliente, RazonSocial)
                 VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)
-                `, [idUsuario, sar.Numero, isv, subtotal, descuento, gravado, totalPagar, sar.IDConfig, idOrden, v.rtn || null, v.rtn ? v.razonSocial : null]);
+                `, [idUsuario, sar.Numero, isv, subtotal, descuento, gravado, totalPagar, sar.IDConfigSAR, idOrden, v.rtn || null, v.rtn ? v.razonSocial : null]);
 
-                await conn.rollback();
+                await conn.commit();
                 return {idOrden, numeroFactura: sar.Numero, subtotal, descuento, isv, total: totalPagar};
             }
         catch (error) {
-            await conn.query();
-            if (error.errno === 3891) {
-                const m = error.sqlMesagge.toLowerCase();
-                error.mensaje = m.includes('eventoxzonaprecio') ? 'No hay cupo suficiente en es zona.'
+            await conn.rollback();
+            if (error.errno === 3819) {
+                const m = error.sqlMessage.toLowerCase();
+                error.mensaje = m.includes('eventoxzonaprecio') ? 'No hay cupo suficiente en esa zona.'
                     : m.includes('factura') ? 'el Rtn de debe tener 14 digitos.'
                     : 'Revise los datos del comprador (DNI de 13 digitos, telefono de 8, correo valido).';
             }
             throw error;
         } finally {
-            conn.realease();
+            conn.release();
         }
 };
 
 module.exports = {
-    obtenerEventos, obtenerZonas, obtenerDescuentos, buscarComprador, obtenerBoletosOrden, obtenerVentasHoy, obtenerCierre, registrarVenta};
+    obtenerEventos, obtenerZonas, obtenerDescuentos, buscarComprador, 
+    obtenerBoletosOrden, obtenerVentasHoy, obtenerCierre, registrarVenta};
 
     
