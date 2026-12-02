@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CityBox | Configuración</title>
+    <script src="https://kit.fontawesome.com/21d7f36c31.js" crossorigin="anonymous"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Stack+Sans+Text:wght@200..700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/configuracionadmin.css">
+</head>
+<body>
+    <!--los botones para navegar-->
+    <header class="header">
+        <nav class="admin-navbar">
+            <a href="dashboard.html">
+                <img src="../assets/logoblanco.png" alt="CityBox" class="logo">
+            </a>
+            <div class="nav-options">
+                <a href="dashboard.html">Dashboard</a>
+                <a href="usuariosadmin.html">Usuarios</a>
+                <a href="eventosadmin.html">Eventos</a>
+                <a href="recintos.html">Recintos</a>
+                <a href="facturacionadmin.html">Facturación</a>
+                <details class="ver-como">
+                    <summary>Ver como</summary>
+                    <div class="ver-como-menu">
+                        <a href="checkin.html">Puerta</a>
+                        <a href="taquilla.html">Taquilla</a>
+                        <a href="eventos.html">Cliente</a>
+                    </div>
+                </details>
+                <a href="configuracionadmin.html" class="active">
+                    <i class="fa-solid fa-gear"></i>
+                </a>
+            </div>
+        </nav>
+    </header>
+
+    <div class="configadmin-container">
+        <!--nombre de admin y botón de cerrar sesión-->
+        <section class="profile-card">
+            <div class="profile-stuff">
+                <div class="profile-icon">
+                    <i class="fa-solid fa-user"></i>
+                </div>
+
+                <div class="profile-info">
+                    <div>
+                        <h3 id="user-role">Cargando...</h3>
+                    </div>
+                    <div>
+                        <h2 id="name-admin">Cargando...</h2>
+                    </div>
+                    <div>
+                        <p id="mail-admin">Cargando...</p>
+                    </div>
+                </div>
+            </div>
+                
+            <button class="btn btn-outline-danger logout-btn"
+                id="logout-btn"
+                type="button">
+            <i class="fa-solid fa-right-from-bracket"></i>
+                Cerrar sesión
+            </button>
+        </section>
+
+        <!--sección de seguridad (cambiar datos de la cuenta)-->
+        <section class="security-grid">
+            <!--config. de información personal-->
+            <div class="config-card">
+                <div class="card-header-custom">
+                    <i class="fa-solid fa-user-pen"></i>
+                    <h3>Información Personal</h3>
+                </div>
+                <p class="card-subtitle">Actualiza tus datos de contacto y acceso administrativo.</p>
+
+                <form id="form-datos-perfil">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="input-pnombre" class="form-label">Primer Nombre</label>
+                            <input type="text" class="form-control custom-input" id="input-pnombre" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="input-papellido" class="form-label">Primer Apellido</label>
+                            <input type="text" class="form-control custom-input" id="input-papellido" required>
+                        </div>
+                        <div class="col-12">
+                            <label for="input-correo" class="form-label">Correo Electrónico</label>
+                            <input type="email" class="form-control custom-input" id="input-correo" required>
+                        </div>
+                        <div class="col-12">
+                            <label for="input-telefono" class="form-label">Teléfono</label>
+                            <input type="text" class="form-control custom-input" id="input-telefono" required>
+                        </div>
+                    </div>
+
+                    <div id="msg-perfil" class="form-feedback mt-3"></div>
+
+                    <button type="submit" class="btn btn-primary custom-btn-primary mt-3">
+                        <i class="fa-solid fa-floppy-disk"></i> Guardar cambios
+                    </button>
+                </form>
+            </div>
+
+            <!--cambio de contraseña -->
+            <div class="config-card">
+                <div class="card-header-custom">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <h3>Seguridad y Contraseña</h3>
+                </div>
+                <p class="card-subtitle">Usa una contraseña segura de al menos 8 caracteres.</p>
+
+                <form id="form-cambiar-password">
+                    <div class="mb-3">
+                        <label for="pass-actual" class="form-label">Contraseña Actual</label>
+                        <input type="password" class="form-control custom-input" id="pass-actual" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="pass-nueva" class="form-label">Nueva Contraseña</label>
+                        <input type="password" class="form-control custom-input" id="pass-nueva" minlength="8" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="pass-confirmar" class="form-label">Confirmar Nueva Contraseña</label>
+                        <input type="password" class="form-control custom-input" id="pass-confirmar" minlength="8" required>
+                    </div>
+
+                    <div id="msg-password" class="form-feedback mt-3"></div>
+
+                    <button type="submit" class="btn btn-primary custom-btn-primary mt-2">
+                        <i class="fa-solid fa-key"></i> Actualizar contraseña
+                    </button>
+                </form>
+            </div>
+        </section>
+
+    </div>
+
+    
+
+
+<script src="../js/configuracionadminscript.js"></script>
+</body>

@@ -14,6 +14,7 @@ const cuentasRoutes = require('./backend/routes/cuenta.js');
 const ticketsRoutes = require('./backend/routes/tickets.js');
 const carritoRoutes = require('./backend/routes/carrito.js');
 const adminRoutes = require('./backend/routes/admin.js');
+const configAdminRouter = require('./backend/routes/configuracionadmin.js');
 const puertaRouter = require('./backend/routes/puerta.js');
 const categoriasRoutes = require('./backend/routes/categorias.js');
 const taquillaRoutes = require('./backend/routes/taquilla.js');
@@ -47,6 +48,7 @@ app.use('/api/puerta', puertaRouter);
 app.use('/api/categorias', categoriasRoutes);
 app.use('/api/taquilla', taquillaRoutes);
 app.use('/api/facturas', facturasRoutes);
+app.use('/api/administrador/cuenta', configAdminRouter);
 
 const PORT = 3000;
 
