@@ -1,16 +1,13 @@
-
 const express = require('express');
 const router = express.Router();
 const entradasQuerie = require('../queries/entradasQ');
 
-
-//obtener entradas de un evento (públicas)
 router.get('/evento/:idEvento', async (request, response) => {
     const idEvento = Number(request.params.idEvento);
 
     if (!Number.isInteger(idEvento) || idEvento <= 0) {
         return response.status(400).json({
-            mensaje: 'El ID del Evento no es válido'
+            mensaje: 'El ID del Evento no es válido.'
         });
     }
 
@@ -18,14 +15,14 @@ router.get('/evento/:idEvento', async (request, response) => {
         const resultado = await entradasQuerie.obtenerEntradas(idEvento);
         response.json(resultado);
     } catch (error) {
-        console.error('Error al obtener las entradas', error);
+        console.error('Error al obtener las entradas:', error);
         response.status(500).json({
-            mensaje: 'Error al obtener las entradas'
+            mensaje: 'Error al obtener las entradas.'
         });
     }
 });
 
-//admin: obtener zonas del recinto y configuración actual de precios y cupos
+//admin: obtener zonas del evento y catálogo de zonas
 router.get('/admin/evento/:idEvento', async (request, response) => {
     const idEvento = Number(request.params.idEvento);
 
@@ -73,7 +70,7 @@ router.get('/capacidad/:idEvento', async (request, response) => {
     }
 });
 
-//admin: crear o actualizar precios y cupos por zona de un evento
+//guardar distribución personalizada de zonas, precios y cupos por evento
 router.put('/admin/evento/:idEvento', async (request, response) => {
     const idEvento = Number(request.params.idEvento);
     const { entradas } = request.body;
@@ -86,7 +83,7 @@ router.put('/admin/evento/:idEvento', async (request, response) => {
 
     if (!Array.isArray(entradas) || entradas.length === 0) {
         return response.status(400).json({
-            mensaje: 'No se recibieron zonas para configurar.'
+            mensaje: 'Debes configurar al menos una zona para el evento.'
         });
     }
 
@@ -99,29 +96,28 @@ router.put('/admin/evento/:idEvento', async (request, response) => {
             });
         }
 
-        //consultar las zonas válidas asignadas al recinto del evento
-        const zonasRecinto = await entradasQuerie.obtenerZonasAdminEvento(idEvento);
-        const mapaCapacidadesZona = new Map(
-            zonasRecinto.map(z => [Number(z.IDZonasRecinto), Number(z.CapacidadAsignada)])
+        const catalogoActivo = await entradasQuerie.obtenerZonasCatalogoActivas();
+        const idsCatalogoValidos = new Set(
+            catalogoActivo.map(z => Number(z.IDZonasRecinto))
         );
 
         let totalAsignado = 0;
-        const idsZonasProcesadas = new Set();
+        const idsProcesados = new Set();
 
         for (const entrada of entradas) {
             const idZonaRecinto = Number(entrada.IDZonasRecinto);
             const precio = Number(entrada.Precio);
-            const cupo = Number(entrada.CupoAsignado);
+            const cupoAsignado = Number(entrada.CupoAsignado);
 
-            if (!Number.isInteger(idZonaRecinto) || idZonaRecinto <= 0 || idsZonasProcesadas.has(idZonaRecinto)) {
+            if (!Number.isInteger(idZonaRecinto) || idZonaRecinto <= 0 || idsProcesados.has(idZonaRecinto)) {
                 return response.status(400).json({
-                    mensaje: 'Hay una zona inválida o repetida.'
+                    mensaje: 'Hay una zona inválida o duplicada en la configuración.'
                 });
             }
 
-            if (!mapaCapacidadesZona.has(idZonaRecinto)) {
+            if (!idsCatalogoValidos.has(idZonaRecinto)) {
                 return response.status(400).json({
-                    mensaje: 'Una de las zonas seleccionadas no pertenece al recinto del evento.'
+                    mensaje: 'Una de las zonas seleccionadas no existe o está inactiva en el catálogo.'
                 });
             }
 
@@ -131,32 +127,19 @@ router.put('/admin/evento/:idEvento', async (request, response) => {
                 });
             }
 
-            if (!Number.isInteger(cupo) || cupo < 0) {
+            if (!Number.isInteger(cupoAsignado) || cupoAsignado <= 0) {
                 return response.status(400).json({
-                    mensaje: 'Los cupos deben ser números enteros no negativos.'
+                    mensaje: 'Todas las zonas activas del evento deben tener al menos 1 boleto asignado (quita las zonas que no usarás).'
                 });
             }
 
-            const capacidadMaxZona = mapaCapacidadesZona.get(idZonaRecinto);
-            if (cupo > capacidadMaxZona) {
-                return response.status(400).json({
-                    mensaje: `El cupo asignado (${cupo}) supera la capacidad máxima de la zona (${capacidadMaxZona}).`
-                });
-            }
-
-            idsZonasProcesadas.add(idZonaRecinto);
-            totalAsignado += cupo;
+            idsProcesados.add(idZonaRecinto);
+            totalAsignado += cupoAsignado;
         }
 
         if (totalAsignado > Number(capacidad.CapacidadTotal)) {
             return response.status(400).json({
-                mensaje: 'La suma de los boletos asignados supera la capacidad total del recinto.'
-            });
-        }
-
-        if (totalAsignado === 0) {
-            return response.status(400).json({
-                mensaje: 'Debes asignar al menos 1 boleto en alguna de las zonas del evento.'
+                mensaje: `La suma de boletos (${totalAsignado}) supera la capacidad total del recinto (${capacidad.CapacidadTotal}).`
             });
         }
 
@@ -164,12 +147,13 @@ router.put('/admin/evento/:idEvento', async (request, response) => {
 
         return response.json({
             exitoso: true,
-            mensaje: 'Los precios y cupos se guardaron correctamente.'
+            mensaje: 'La distribución de zonas, precios y cupos se guardó correctamente.'
         });
     } catch (error) {
         console.error('Error al guardar las entradas:', error);
-        return response.status(500).json({
-            mensaje: 'Error al guardar los precios y cupos.'
+        const status = error.statusCode || 500;
+        return response.status(status).json({
+            mensaje: error.message || 'Error al guardar los precios y cupos.'
         });
     }
 });
