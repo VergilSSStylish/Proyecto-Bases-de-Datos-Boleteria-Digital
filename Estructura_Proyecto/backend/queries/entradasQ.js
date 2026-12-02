@@ -2,7 +2,7 @@ const conexion = require ('../config/conexion');
 
 const obtenerEntradas = async (idEvento) => {
     const [resultado] = await conexion.query(`SELECT 
-    EZP.IDZonaPrecio, ZR.NombreZona, ZR.Detalles, EZP.CupoDisponible, EZP.Precio 
+    EZP.IDZonaPrecio, ZR.NombreZona, ZR.Detalles, EZP.CupoDisponible AS CupoAsignado, EZP.CupoDisponible, EZP.Precio 
     FROM evento E
     INNER JOIN EventoxZonaprecio EZP  on E.idEvento = EZP.idEvento
     INNER JOIN zonasrecinto ZR ON EZP.IDZonasRecinto = ZR.IDZonasRecinto 
@@ -58,4 +58,46 @@ const obtenerCapacidadRecinto = async (idEvento) => {
     return resultado[0] || null;
 };
 
-module.exports = {obtenerEntradas, obtenerResumenEntradas,obtenerCapacidadRecinto}
+const actualizarEntradas = async (idEvento, entradas) => {
+    const conexionBD = await conexion.getConnection();
+
+    try {
+        await conexionBD.beginTransaction();
+
+        for (const entrada of entradas) {
+            await conexionBD.query(`
+                UPDATE EventoXZonaPrecio
+                SET Precio = ?, CupoDisponible = ?
+                WHERE IDZonaPrecio = ?
+                  AND IDEvento = ?
+            `, [
+                entrada.Precio,
+                entrada.CupoAsignado,
+                entrada.IDZonaPrecio,
+                idEvento
+            ]);
+        }
+
+        await conexionBD.commit();
+
+    } catch (error) {
+        await conexionBD.rollback();
+        throw error;
+
+    } finally {
+        conexionBD.release();
+    }
+};
+
+// Obtener los identificadores de las zonas de un evento
+const obtenerIdsZonasEvento = async (idEvento) => {
+    const [resultado] = await conexion.query(`
+        SELECT IDZonaPrecio
+        FROM EventoXZonaPrecio
+        WHERE IDEvento = ?
+    `, [idEvento]);
+
+    return resultado;
+};
+
+module.exports = {obtenerEntradas, obtenerResumenEntradas,obtenerCapacidadRecinto,actualizarEntradas,obtenerIdsZonasEvento}

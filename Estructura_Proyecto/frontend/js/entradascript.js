@@ -25,6 +25,7 @@ const seleccionEntradas = {};
 let entradasEventoActual = [];
 let zonaSeleccionada = null;
 let capacidadTotalEvento = 0;
+let idEventoGestionado = null;
 
 if (esPaginaEntradas) {
     if (!Number.isInteger(idEvento) || idEvento <= 0) {
@@ -407,9 +408,10 @@ async function gestionarEntradas(idEvento) {
         });
 
         if (!evento) {
+            
             throw new Error('No se encontró el evento seleccionado.');
         }
-
+        idEventoGestionado = Number(idEvento);
         nombreEventoEntradas.textContent = evento.Titulo;
 
         recintoEventoEntradas.textContent =
@@ -428,10 +430,6 @@ if (!respuestaCapacidad.ok) {
 }
 
 capacidadTotalEvento = Number(datosCapacidad.CapacidadTotal);
-
-capacidadRecinto.textContent = capacidadTotalEvento;
-capacidadRestante.textContent = capacidadTotalEvento;
-
         capacidadRecinto.textContent = capacidadTotalEvento;
         totalBoletosAsignados.textContent = '0';
         capacidadRestante.textContent = capacidadTotalEvento;
@@ -470,3 +468,65 @@ capacidadRestante.textContent = capacidadTotalEvento;
     }
     // Permitir que eventosadminscript.js acceda a esta función
 window.gestionarEntradas = gestionarEntradas;
+
+
+// Guardar cambios de precios y cupos
+async function guardarCambiosEntradas() {
+    try {
+        if (!idEventoGestionado) {
+            throw new Error('No se ha seleccionado ningún evento.');
+        }
+
+        const entradas = entradasEventoActual.map(entrada => ({
+            IDZonaPrecio: Number(entrada.IDZonaPrecio),
+            Precio: Number(entrada.Precio),
+            CupoAsignado: Number(entrada.CupoAsignado)
+        }));
+
+        // Validar precios y cupos
+        for (const entrada of entradas) {
+
+            if (!Number.isFinite(entrada.Precio) || entrada.Precio < 0) {
+                throw new Error('Los precios no pueden ser negativos.');
+            }
+
+            if (!Number.isInteger(entrada.CupoAsignado) || entrada.CupoAsignado < 0) {
+                throw new Error('Los cupos deben ser números enteros no negativos.');
+            }
+        }
+
+        // Validar capacidad total del recinto
+        const totalAsignado = entradas.reduce(
+            (total, entrada) => total + entrada.CupoAsignado,
+            0
+        );
+
+        if (totalAsignado > capacidadTotalEvento) {
+            throw new Error('La suma de los boletos asignados supera la capacidad del recinto.');
+        }
+
+        const respuesta = await fetch(
+            `${API_ENTRADAS_URL}/${idEventoGestionado}`,
+            {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ entradas })
+            }
+        );
+
+        const resultado = await respuesta.json();
+
+        if (!respuesta.ok) {
+            throw new Error(resultado.mensaje || 'No se pudieron guardar los cambios.');
+        }
+
+        alert(resultado.mensaje);
+
+    } catch (error) {
+        console.error('Error al guardar las entradas:', error);
+        alert(error.message);
+    }
+}
+guardarEntradas.addEventListener('click', guardarCambiosEntradas);

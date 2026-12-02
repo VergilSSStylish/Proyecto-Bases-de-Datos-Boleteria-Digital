@@ -8,6 +8,7 @@ const app = express();
 
 const eventosRoutes = require('./backend/routes/eventos.js');
 const entradasRoutes = require('./backend/routes/entradas.js');
+const recintosRoutes = require('./backend/routes/recintos.js');
 const detalleeventoRoutes = require('./backend/routes/detalleevento.js');
 const usuariosRoutes = require('./backend/routes/usuarios.js');
 const cuentasRoutes = require('./backend/routes/cuenta.js');
@@ -19,6 +20,7 @@ const puertaRouter = require('./backend/routes/puerta.js');
 const categoriasRoutes = require('./backend/routes/categorias.js');
 const taquillaRoutes = require('./backend/routes/taquilla.js');
 const facturasRoutes = require('./backend/routes/facturas.js');
+const zonasRoutes = require('./backend/routes/zonas');
 
 app.use(cors({
     origin: [
@@ -38,6 +40,7 @@ app.use(express.static(path.join(__dirname, 'frontend', 'pantallas')));
 // Registrar rutas
 app.use('/api/eventos', eventosRoutes);
 app.use('/api/entradas', entradasRoutes);
+app.use('/api/recintos', recintosRoutes);
 app.use('/api/detalleevento', detalleeventoRoutes);
 app.use('/api/usuarios', usuariosRoutes);
 app.use('/api/cuenta', cuentasRoutes);
@@ -49,7 +52,7 @@ app.use('/api/categorias', categoriasRoutes);
 app.use('/api/taquilla', taquillaRoutes);
 app.use('/api/facturas', facturasRoutes);
 app.use('/api/administrador/cuenta', configAdminRouter);
-
+app.use('/api/zonas', zonasRoutes);
 const PORT = 3000;
 
 const servidor = app.listen(PORT, '127.0.0.1', () => {
