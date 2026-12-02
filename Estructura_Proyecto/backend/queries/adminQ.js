@@ -63,6 +63,24 @@ async function obtenerClientes() {//mostrar usuarios que son clientes totales re
     return resultado[0].Total;
 }
 
+async function obtenerFacturas() {
+    const [resultado] = await conexion.query(`
+        SELECT
+            F.IDFactura, F.NumeroFactura, F.FechaEmision,F.Total,F.Estado,
+            CASE
+                WHEN f.Estado = 1 THEN 'Emitida'
+                WHEN f.Estado = 2 THEN 'Anulada'
+                ELSE 'Desconocido'
+            END AS EstadoTexto,
+            CONCAT_WS(' ', u.PNombre, u.SNombre, u.PApellido, u.SApellido) AS Cliente,
+            u.RTN
+        FROM Factura F
+        INNER JOIN Usuario U ON F.IDUsuario = U.IDUsuario
+        ORDER BY F.FechaEmision DESC, F.IDFactura DESC
+    `);
+    return resultado;
+}
+
 async function obtenerProximosEventos() {
     const [resultado] = await conexion.query(`
         SELECT DISTINCT
@@ -263,7 +281,7 @@ async function crearEncargado(e) {
 
 module.exports = {
     obtenerAdministrador,obtenerIngresos,obtenerBoletosVendidos,obtenerEventosActivos,
-    obtenerClientes,obtenerProximosEventos,obtenerIngresosPorEvento,obtenerOcupacionPorZona,
+    obtenerClientes,obtenerFacturas,obtenerProximosEventos,obtenerIngresosPorEvento,obtenerOcupacionPorZona,
     obtenerEventosMasVendidos, obtenerUsuarioDetalle, obtenerTicketsUsuario, obtenerDevolucionesUsuario,
     obtenerListaClientes,obtenerRolesEncargado, obtenerListaEncargados, obtenerEncargadoDetalle, crearEncargado
 };
