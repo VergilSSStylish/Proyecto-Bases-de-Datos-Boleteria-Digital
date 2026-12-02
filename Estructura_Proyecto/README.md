@@ -125,3 +125,5 @@ USE Proyecto_basedeDatos;
 
 ALTER TABLE Usuario ADD COLUMN Activo TINYINT(1) NOT NULL DEFAULT 1;
 ```
+
+Ya se corrigió el problema del código de vestimenta y los acompañantes en la pantalla de detalle del evento para probar que funciona, editen un evento existente o creen uno nuevo 
