@@ -22,8 +22,10 @@ body {
     background: var(--theme-black);
 }
 
-#img-logo {
-    width: 120px;
+#img-logo,
+#img-logo-mobile {
+    max-width: 120px;
+    width: 100%;
 }
 
 .invoice-nav-links {
