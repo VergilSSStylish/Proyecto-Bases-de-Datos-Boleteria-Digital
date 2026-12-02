@@ -24,6 +24,7 @@ const guardarEntradas = document.getElementById('guardar-entradas');
 const seleccionEntradas = {};
 
 let entradasEventoActual = [];
+let catalogoZonasGlobal = [];
 let zonaSeleccionada = null;
 let capacidadTotalEvento = 0;
 let idEventoGestionado = null;
@@ -252,35 +253,69 @@ function mostrarFiltrosZonas(entradas) {
 
         filtrosZonasEvento.appendChild(boton);
     });
-}
 
-// Crear los botones para filtrar las zonas
-function mostrarFiltrosZonas(entradas) {
-    filtrosZonasEvento.replaceChildren();
+    //selector para agregar zonas extras del catálogo
+    const idsYaAgregadas = new Set(entradas.map(z => Number(z.IDZonasRecinto)));
+    const zonasDisponiblesCatalogo = catalogoZonasGlobal.filter(
+        z => !idsYaAgregadas.has(Number(z.IDZonasRecinto))
+    );
 
-    entradas.forEach(function(entrada) {
-        const boton = crearElemento(
-            'button',
-            'zone-filter-btn',
-            entrada.NombreZona
-        );
+    if (zonasDisponiblesCatalogo.length > 0) {
+        const contenedorAgregar = crearNodo('div', 'd-flex align-items-center gap-2 mt-2 w-100');
 
-        boton.type = 'button';
-        boton.dataset.id = entrada.IDZonaPrecio;
+        const selectCatalogo = crearNodo('select', 'form-select form-select-sm');
+        selectCatalogo.style.maxWidth = '290px';
 
-        if (Number(entrada.IDZonaPrecio) === Number(zonaSeleccionada)) {
-            boton.classList.add('active');
-        }
+        const optDefault = crearNodo('option', '', '+ Agregar zona del catálogo...');
+        optDefault.value = '';
+        optDefault.selected = true;
+        optDefault.disabled = true;
+        selectCatalogo.appendChild(optDefault);
 
-        boton.addEventListener('click', function() {
-            zonaSeleccionada = entrada.IDZonaPrecio;
-
-            mostrarFiltrosZonas(entradas);
-            mostrarZonaSeleccionada(entrada);
+        zonasDisponiblesCatalogo.forEach(zonaCat => {
+            const textoOpt = zonaCat.CapacidadSugeridaRecinto
+                ? `${zonaCat.NombreZona} (Sugerido recinto: ${zonaCat.CapacidadSugeridaRecinto})`
+                : zonaCat.NombreZona;
+            const opt = crearNodo('option', '', textoOpt);
+            opt.value = zonaCat.IDZonasRecinto;
+            selectCatalogo.appendChild(opt);
         });
 
-        filtrosZonasEvento.appendChild(boton);
-    });
+        const btnAgregarZona = crearNodo('button', 'btn btn-sm btn-outline-primary', 'Agregar');
+        btnAgregarZona.type = 'button';
+
+        btnAgregarZona.addEventListener('click', function () {
+            const idSeleccionado = Number(selectCatalogo.value);
+            if (!idSeleccionado) return;
+
+            const zonaCatalogo = zonasDisponiblesCatalogo.find(
+                z => Number(z.IDZonasRecinto) === idSeleccionado
+            );
+            if (!zonaCatalogo) return;
+
+            const nuevaZona = {
+                IDZonaPrecio: null,
+                IDZonasRecinto: Number(zonaCatalogo.IDZonasRecinto),
+                NombreZona: zonaCatalogo.NombreZona,
+                Detalles: zonaCatalogo.Detalles,
+                Precio: 0,
+                CupoDisponible: 0,
+                CupoAsignado: 0,
+                CapacidadSugeridaRecinto: zonaCatalogo.CapacidadSugeridaRecinto ?? null,
+                BoletosOcupados: 0
+            };
+
+            entradasEventoActual.push(nuevaZona);
+            zonaSeleccionada = nuevaZona.IDZonasRecinto;
+
+            mostrarFiltrosZonas(entradasEventoActual);
+            mostrarZonaSeleccionada(nuevaZona);
+            actualizarResumenCapacidad();
+        });
+
+        contenedorAgregar.append(selectCatalogo, btnAgregarZona);
+        filtrosZonasEvento.appendChild(contenedorAgregar);
+    }
 }
 
 // Mostrar la zona seleccionada
@@ -288,59 +323,84 @@ function mostrarZonaSeleccionada(entrada) {
     if (!listaZonasEvento) return;
     listaZonasEvento.replaceChildren();
 
+    if (!entrada) {
+        listaZonasEvento.appendChild(
+            crearNodo('p', 'text-secondary', 'Selecciona o agrega una zona del catálogo para configurar su precio y cupo.')
+        );
+        return;
+    }
+
     const tarjeta = crearNodo('div', 'zone-card');
-    const encabezado = crearNodo('div', 'zone-header');
+    const encabezado = crearNodo('div', 'zone-header d-flex justify-content-between align-items-center flex-wrap gap-2');
 
-    const titulo = crearElemento('h5', '', entrada.NombreZona);
-    const capMaxZona = Number(entrada.CapacidadAsignada ?? 0);
+    const infoTitulo = crearNodo('div', '');
+    const titulo = crearNodo('h5', 'mb-1', entrada.NombreZona);
 
-    const capacidad = crearNodo(
-        'span',
-        '',
-        `Capacidad máxima de zona: ${capMaxZona}`
-    );
+    const textoReferencia = entrada.CapacidadSugeridaRecinto
+        ? `Referencia estándar del recinto: ${entrada.CapacidadSugeridaRecinto} boletos`
+        : 'Zona personalizada del catálogo';
+    const subtituloRef = crearNodo('small', 'text-secondary d-block', textoReferencia);
 
-    encabezado.append(titulo, capacidad);
+    infoTitulo.append(titulo, subtituloRef);
 
-    const fila = crearNodo('div', 'row');
+    //botón para quitar la zona si no se usará en este evento
+    const btnQuitar = crearNodo('button', 'btn btn-sm btn-outline-danger', 'Quitar zona');
+    btnQuitar.type = 'button';
+    const ocupados = Number(entrada.BoletosOcupados || 0);
 
-    // Precio
-    const columnaPrecio = crearElemento('div', 'col-md-6 mb-3');
-    const etiquetaPrecio = crearElemento(
-        'label',
-        'form-label',
-        'Precio (L)'
-    );
+    if (ocupados > 0) {
+        btnQuitar.disabled = true;
+        btnQuitar.title = `No se puede quitar: ya tiene ${ocupados} boletos vendidos/reservados.`;
+    }
+
+    btnQuitar.addEventListener('click', function () {
+        entradasEventoActual = entradasEventoActual.filter(
+            z => Number(z.IDZonasRecinto) !== Number(entrada.IDZonasRecinto)
+        );
+        zonaSeleccionada = entradasEventoActual.length > 0
+            ? entradasEventoActual[0].IDZonasRecinto
+            : null;
+
+        mostrarFiltrosZonas(entradasEventoActual);
+        mostrarZonaSeleccionada(entradasEventoActual[0] || null);
+        actualizarResumenCapacidad();
+    });
+
+    encabezado.append(infoTitulo, btnQuitar);
+
+    const fila = crearNodo('div', 'row mt-3');
+
+    //precio
+    const columnaPrecio = crearNodo('div', 'col-md-6 mb-3');
+    const etiquetaPrecio = crearNodo('label', 'form-label', 'Precio (L)');
 
     const precio = crearNodo('input', 'form-control');
     precio.type = 'number';
     precio.min = '0';
     precio.step = '0.01';
     precio.value = entrada.Precio ?? 0;
-    precio.dataset.campo = 'precio';
 
-    precio.addEventListener('input', function() {
+    precio.addEventListener('input', function () {
         entrada.Precio = Number(precio.value || 0);
     });
 
     columnaPrecio.append(etiquetaPrecio, precio);
 
-    // Cantidad asignada
+    //cupo asignado para este evento
     const columnaCantidad = crearNodo('div', 'col-md-6 mb-3');
-    const etiquetaCantidad = crearNodo(
-        'label',
-        'form-label',
-        'Cantidad de boletos asignados'
-    );
+    const textoLabelCapacidad = ocupados > 0
+        ? `Cantidad de boletos asignados (mín. ${ocupados} ocupados)`
+        : 'Cantidad de boletos asignados';
+    const etiquetaCantidad = crearNodo('label', 'form-label', textoLabelCapacidad);
 
     const cantidad = crearNodo('input', 'form-control');
     cantidad.type = 'number';
-    cantidad.min = '0';
+    cantidad.min = String(ocupados);
+    cantidad.max = String(capacidadTotalEvento);
     cantidad.step = '1';
     cantidad.value = entrada.CupoAsignado ?? 0;
-    cantidad.dataset.campo = 'cantidad';
 
-    cantidad.addEventListener('input', function() {
+    cantidad.addEventListener('input', function () {
         entrada.CupoAsignado = Number(cantidad.value || 0);
         mostrarFiltrosZonas(entradasEventoActual);
         actualizarResumenCapacidad();
@@ -350,7 +410,7 @@ function mostrarZonaSeleccionada(entrada) {
 
     fila.append(columnaPrecio, columnaCantidad);
     tarjeta.append(encabezado, fila);
-    
+
     if (entrada.Detalles) {
         const notaZona = crearNodo('small', 'text-secondary d-block mt-1', entrada.Detalles);
         tarjeta.appendChild(notaZona);
@@ -359,11 +419,10 @@ function mostrarZonaSeleccionada(entrada) {
     listaZonasEvento.appendChild(tarjeta);
 }
 
-
-// Actualizar los totales de capacidad
+//actualizar los totales de capacidad
 function actualizarResumenCapacidad() {
     const totalAsignado = entradasEventoActual.reduce(
-        function(total, entrada) {
+        function (total, entrada) {
             return total + Number(entrada.CupoAsignado || 0);
         },
         0
@@ -371,16 +430,24 @@ function actualizarResumenCapacidad() {
 
     const restante = capacidadTotalEvento - totalAsignado;
 
-    totalBoletosAsignados.textContent = totalAsignado;
-    capacidadRestante.textContent = restante;
+    if (totalBoletosAsignados) totalBoletosAsignados.textContent = totalAsignado;
+    if (capacidadRestante) capacidadRestante.textContent = restante;
 
-    const zonaExcedida = entradasEventoActual.find(
-        z => Number(z.CupoAsignado || 0) > Number(z.CapacidadAsignada || 0)
-    )
-
-    if (zonaExcedida) {
+    if (entradasEventoActual.length === 0) {
         if (mensajeCapacidad) {
-            mensajeCapacidad.textContent = `La zona "${zonaExcedida.NombreZona}" supera su capacidad máxima (${zonaExcedida.CapacidadAsignada}).`;
+            mensajeCapacidad.textContent = 'Agrega al menos una zona del catálogo para habilitar entradas.';
+        }
+        if (guardarEntradas) guardarEntradas.disabled = true;
+        return false;
+    }
+
+    const zonaMenorAOcupados = entradasEventoActual.find(
+        z => Number(z.CupoAsignado || 0) < Number(z.BoletosOcupados || 0)
+    );
+
+    if (zonaMenorAOcupados) {
+        if (mensajeCapacidad) {
+            mensajeCapacidad.textContent = `La zona "${zonaMenorAOcupados.NombreZona}" no puede tener menos de ${zonaMenorAOcupados.BoletosOcupados} boletos ya vendidos/reservados.`;
         }
         if (guardarEntradas) guardarEntradas.disabled = true;
         return false;
@@ -400,33 +467,22 @@ function actualizarResumenCapacidad() {
 }
 
 
-// Mostrar las zonas y entradas de un evento
-function mostrarEntradasEvento(entradas) {
-    entradasEventoActual = entradas;
+//mostrar las zonas y entradas de un evento
+function mostrarEntradasEvento(zonas) {
+    entradasEventoActual = zonas;
 
-    listaZonasEvento.replaceChildren();
-    filtrosZonasEvento.replaceChildren();
+    if (listaZonasEvento) listaZonasEvento.replaceChildren();
+    if (filtrosZonasEvento) filtrosZonasEvento.replaceChildren();
 
-    if (!entradas || entradas.length === 0) {
-        listaZonasEvento.appendChild(
-            crearElemento(
-                'p',
-                'text-secondary',
-                'Este evento todavía no tiene zonas asignadas.'
-            )
-        );
-        return;
-    }
+    zonaSeleccionada = zonas.length > 0 ? zonas[0].IDZonasRecinto : null;
 
-    zonaSeleccionada = entradas[0].IDZonaPrecio;
-
-    mostrarFiltrosZonas(entradas);
-    mostrarZonaSeleccionada(entradas[0]);
+    mostrarFiltrosZonas(zonas);
+    mostrarZonaSeleccionada(zonas[0] || null);
     actualizarResumenCapacidad();
 }
 
 
-//Gestionar las entradas de un evento
+//gestionar las entradas de un evento
 async function gestionarEntradas(idEventoTarget) {
     try {
         const evento = (typeof eventosAdmin !== 'undefined' ? eventosAdmin : []).find(function (ev) {
@@ -455,18 +511,19 @@ async function gestionarEntradas(idEventoTarget) {
         if (mensajeCapacidad) mensajeCapacidad.textContent = '';
 
         if (listaZonasEvento) {
-            listaZonasEvento.replaceChildren(crearNodo('p', 'text-secondary', 'Cargando zonas del recinto...'));
+            listaZonasEvento.replaceChildren(crearNodo('p', 'text-secondary', 'Cargando zonas del evento...'));
         }
         if (filtrosZonasEvento) filtrosZonasEvento.replaceChildren();
 
         const respuesta = await fetch(`${API_ENTRADAS_ADMIN_URL}/${idEventoGestionado}`);
-        const zonas = await respuesta.json();
+        const data = await respuesta.json();
 
         if (!respuesta.ok) {
-            throw new Error(zonas.mensaje || 'No se pudieron cargar las zonas del evento.');
+            throw new Error(data.mensaje || 'No se pudieron cargar las zonas del evento.');
         }
 
-        mostrarEntradasEvento(zonas);
+        catalogoZonasGlobal = Array.isArray(data.catalogoZonas) ? data.catalogoZonas : [];
+        mostrarEntradasEvento(Array.isArray(data.zonas) ? data.zonas : []);
 
         const modal = bootstrap.Modal.getOrCreateInstance(
             document.getElementById('modalGestionarEntradas')
@@ -486,34 +543,29 @@ async function guardarCambiosEntradas() {
             throw new Error('No se ha seleccionado ningún evento.');
         }
 
+        if (entradasEventoActual.length === 0) {
+            throw new Error('Debes mantener al menos una zona configurada para el evento.');
+        }
+
         const entradas = entradasEventoActual.map(entrada => ({
             IDZonasRecinto: Number(entrada.IDZonasRecinto),
-            IDZonaPrecio: entrada.IDZonaPrecio ? Number(entrada.IDZonaPrecio) : null,
             Precio: Number(entrada.Precio || 0),
-            CupoAsignado: Number(entrada.CupoAsignado || 0),
-            CapacidadAsignada: Number(entrada.CapacidadAsignada || 0)
+            CupoAsignado: Number(entrada.CupoAsignado || 0)
         }));
 
         for (const entrada of entradas) {
             if (!Number.isFinite(entrada.Precio) || entrada.Precio < 0) {
                 throw new Error('Los precios no pueden ser negativos.');
             }
-            if (!Number.isInteger(entrada.CupoAsignado) || entrada.CupoAsignado < 0) {
-                throw new Error('Los cupos deben ser números enteros no negativos.');
-            }
-            if (entrada.CupoAsignado > entrada.CapacidadAsignada) {
-                throw new Error('Una zona supera su capacidad máxima asignada en el recinto.');
+            if (!Number.isInteger(entrada.CupoAsignado) || entrada.CupoAsignado <= 0) {
+                throw new Error('Todas las zonas activas del evento deben tener al menos 1 boleto asignado (quita las zonas que no usarás).');
             }
         }
 
         const totalAsignado = entradas.reduce((total, entrada) => total + entrada.CupoAsignado, 0);
 
-        if (totalAsignado === 0) {
-            throw new Error('Debes asignar al menos 1 boleto en alguna zona para habilitar la venta.');
-        }
-
         if (totalAsignado > capacidadTotalEvento) {
-            throw new Error('La suma de los boletos asignados supera la capacidad del recinto.');
+            throw new Error('La suma de los boletos asignados supera la capacidad total del recinto.');
         }
 
         const respuesta = await fetch(`${API_ENTRADAS_ADMIN_URL}/${idEventoGestionado}`, {
@@ -541,7 +593,7 @@ async function guardarCambiosEntradas() {
     }
 }
 
-// Solo registrar el listener si el botón existe en la pantalla actual (eventosadmin.html)
+//solo registrar el listener si el botón existe en la pantalla actual (eventosadmin.html)
 if (guardarEntradas) {
     guardarEntradas.addEventListener('click', guardarCambiosEntradas);
 }

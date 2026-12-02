@@ -34,7 +34,20 @@ async function cargarDetalleEvento() {
             return;
         }
 
-        mostrarDetalleEvento(evento);
+        const respuestaDetalle = await fetch(
+            `http://127.0.0.1:3000/api/detalleevento/${idEventoDetalle}`
+        );
+
+        if (!respuestaDetalle.ok) {
+            throw new Error('No se pudo cargar la información adicional.');
+        }
+
+        const detalle = await respuestaDetalle.json();
+
+        mostrarDetalleEvento({
+            ...evento,
+            ...detalle
+        });
     } catch (error) {
         console.error('Error al cargar el detalle del evento:', error);
         document.getElementById('detail-title').textContent =
