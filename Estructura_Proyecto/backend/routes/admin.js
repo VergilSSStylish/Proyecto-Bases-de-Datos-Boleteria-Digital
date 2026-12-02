@@ -243,6 +243,7 @@ router.post('/encargados', verificarToken, async (req, res) => {
         let edad = hoy.getFullYear() - nacimiento.getFullYear(); //aqui se calcula la edad año que estamos menos el año de nacimiento
         if (hoy < new Date(hoy.getFullYear(), nacimiento.getMonth(), nacimiento.getDate())) edad--; //ajusta la edad por si el encargado no ha cumplido anios, para cass para exactos
         if (edad < 18) return error('El encargado debe ser mayor de edad.'); //validacionn por si es menor
+        if (edad >= 110) return error('El encargado debe tener menos de 110 años.');
 
 
         //VALIDAD QUE EL ROL EXISTA EN LA BD

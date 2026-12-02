@@ -26,7 +26,7 @@ const registrarUsuario = async (datos) => {
 if (!validarFechaNacimiento(datos.fechaNacimiento)) {
     return {
         exitoso: false,
-        mensaje: 'La fecha de nacimiento no es válida. No cumples con el requisito de edad mínima para continuar.'
+        mensaje: 'La edad debe estar entre 16 y 109 años y la fecha de nacimiento debe ser válida.'
     }
 };
 
@@ -108,7 +108,7 @@ function validarFechaNacimiento(fecha) {
         edad--;
     }
 
-    return edad >= 16;
+    return edad >= 16 && edad < 110;
 }
 
 module.exports = { registrarUsuario, validarFechaNacimiento };
