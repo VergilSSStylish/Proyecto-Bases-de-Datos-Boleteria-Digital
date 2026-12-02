@@ -263,7 +263,7 @@ async function obtenerEncargadoDetalle(idUsuario) {
         WHERE u.IDUsuario = ? AND tu.Nombre in (?)`,
         [idUsuario, ROLES_ENCARGADOS]
     );
-    return resultado;
+    return resultado[0] || null;
 }
 
 //funcion de insercion, permite crear nuevos encargados por parte del admin (12:31am, quiero dormir)
