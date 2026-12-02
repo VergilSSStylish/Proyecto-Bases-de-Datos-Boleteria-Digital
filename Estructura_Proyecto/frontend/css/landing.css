@@ -107,7 +107,8 @@ section {
     color: var(--theme-blue);
 }
 
-#img-logo {
+#img-logo,
+#img-logo-mobile {
     max-width: 120px;
     width: 100%;
 }
