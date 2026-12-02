@@ -50,7 +50,8 @@ const obtenerBoletosOrden = async (idOrden, idUsuario) => {
 
 const obtenerVentasHoy = async (idUsuario) => {
     const [resultado] = await conexion.query(`
-        SELECT o.IDOrden, TIME(o.FechaCompra) AS Hora, ct.Nombre, f.NumeroFactura, f.Total
+        SELECT o.IDOrden, f.IDFactura, TIME(o.FechaCompra) AS Hora,
+            ct.Nombre, f.NumeroFactura, f.Total
         FROM Orden o
         JOIN CompradorTaquilla ct ON ct.IDComprador = o.IDComprador
         JOIN Factura f ON f.IDOrden = o.IDOrden
@@ -75,9 +76,11 @@ const registrarVenta = async (idUsuario, v) => {
         await conn.beginTransaction();
 
         const [[zona]] = await conn.query(`
-            SELECT zp.Precio, ev.PermiteAcompanante, ev.MaxAcompanantes
+            SELECT zp.Precio, ev.Titulo, z.NombreZona,
+                ev.PermiteAcompanante, ev.MaxAcompanantes
             FROM EventoxZonaPrecio zp
             INNER JOIN vw_EventosEnVenta ev ON ev.IDEvento = zp.IDEvento
+            INNER JOIN ZonasRecinto z ON z.IDZonasRecinto = ZP.IDZonasRecinto
             WHERE zp.IDZonaPrecio = ? AND zp.IDEvento = ?
             `, [v.idZonaPrecio, v.idEvento]);
         if (!zona) throw fallo('El evento ya no esta a la venta.');
@@ -108,6 +111,8 @@ const registrarVenta = async (idUsuario, v) => {
         if (!desc) throw fallo ('Descuento no valido.');
         const montoDescuento = redondear(zona.Precio * desc.Descuento / 100);
         const personas = [...Array(v.cantidad).fill(null), ...v.acompanantes];
+
+        const boletosFactura = [];
         let idTitular = null;
         for (const a of personas) {
             const [boleto] = await conn.query(`
@@ -116,6 +121,9 @@ const registrarVenta = async (idUsuario, v) => {
                 VALUES (?, ?, ?, ?, ?, 2, ?, ?)
             `, [codigoBoleto(v.idEvento), a ? 1 : 0, a?.nombre || null, a?.dni || null,
                 v.idZonaPrecio, a ? idTitular : null, v.idEvento]);
+
+            boletosFactura.push(boleto.insertId)
+
             idTitular ??= boleto.insertId;
             await conn.query(`
                 INSERT INTO DetalleOrden (IDBoleto, IDTipoDescuento, IDOrden, MontoDescuento, Subtotal)
@@ -138,18 +146,60 @@ const registrarVenta = async (idUsuario, v) => {
         }
 
         const [[sar]] = await conn.query(`
-            SELECT IDConfigSAR, CONCAT('000-', PuntoEmision, '-', CodigoDocumento, '-', LPAD(CorrelativoActual + 1, 8, '0')) as Numero
-            FROM ConfiguracionSAR WHERE Activo = 1 LIMIT 1 FOR UPDATE
-            `);
-            await conn.query(`UPDATE ConfiguracionSAR SET CorrelativoActual = CorrelativoActual + 1 WHERE IDConfigSAR = ?`, [sar.IDConfigSAR]);
-            await conn.query(`
-                INSERT INTO Factura (IDUsuario, NumeroFactura, ISV, Estado, SubTotal, TotalDescuento, ImporteGravado15, Total, IDConfigSAR, IDOrden, RTNCliente, RazonSocial)
-                VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)
-                `, [idUsuario, sar.Numero, isv, subtotal, descuento, gravado, totalPagar, sar.IDConfigSAR, idOrden, v.rtn || null, v.rtn ? v.razonSocial : null]);
+            SELECT IDConfigSAR,
+                CONCAT(
+                    '000-', PuntoEmision, '-', CodigoDocumento, '-',
+                    LPAD(CorrelativoActual, 8, '0')
+                ) AS Numero
+            FROM ConfiguracionSAR
+            WHERE Activo = 1
+            LIMIT 1
+            FOR UPDATE
+        `);
+        await conn.query(`
+            UPDATE ConfiguracionSAR
+            SET CorrelativoActual = CorrelativoActual + 1
+            WHERE IDConfigSAR = ?
+        `, [sar.IDConfigSAR]);
 
-                await conn.commit();
-                return {idOrden, numeroFactura: sar.Numero, subtotal, descuento, isv, total: totalPagar};
+        const [factura] = await conn.query(`
+                INSERT INTO Factura (
+                    IDUsuario, NumeroFactura, ISV, Estado, SubTotal,
+                    TotalDescuento, ImporteGravado15, Total, IDConfigSAR,
+                    IDOrden, RTNCliente, RazonSocial
+                )
+                VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)
+            `, [
+                idUsuario, sar.Numero, isv, subtotal, descuento, gravado,
+                totalPagar, sar.IDConfigSAR, idOrden, v.rtn || null,
+                v.rtn ? v.razonSocial : null
+            ]);
+
+            const idFactura = factura.insertId;
+            const subtotalLinea = redondear(zona.Precio - montoDescuento);
+            const isvLinea = redondear(subtotalLinea * 0.15);
+
+            for (const idBoleto of boletosFactura) {
+                await conn.query(`
+                    INSERT INTO DetalleFactura (
+                        IDBoleto, IDFactura, Descripcion, PrecioUnitario,
+                        Descuento, TasaISV, ISV, Subtotal, TotalDetalle
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                `, [
+                    idBoleto, idFactura, `Boleto para ${zona.Titulo} - ${zona.NombreZona}`,
+                    zona.Precio, montoDescuento, 0.15,
+                    isvLinea, subtotalLinea, redondear(subtotalLinea + isvLinea)
+                ]);
             }
+
+            await conn.commit();
+            return {
+                idOrden, idFactura, numeroFactura: sar.Numero,
+                subtotal, descuento, isv,
+                total: totalPagar
+            };
+        }
         catch (error) {
             await conn.rollback();
             if (error.errno === 3819) {

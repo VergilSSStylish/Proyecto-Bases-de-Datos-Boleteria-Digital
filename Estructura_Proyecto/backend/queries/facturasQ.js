@@ -9,8 +9,11 @@ const consultarFactura = async (idFactura, idUsuario) => {
         f.ISV, f.Subtotal, f.TotalDescuento,f.ImporteExento,
         f.ImporteExonerado, f.ImporteGravado15, f.ImporteGravado18, f.Total,
 
-        CONCAT_WS(' ', u.PNombre, u.SNombre, u.PApellido, u.SApellido) AS NombreCliente,
-        u.RTN AS RTNCliente, 
+        ct.Nombre AS NombreCompradorTaquilla,
+        CONCAT_WS(' ', u.PNombre, u.SNombre, u.PApellido, u.SApellido) AS NombreUsuario,
+        f.RTNCliente AS RTNTaquilla,
+        u.RTN AS RTNUsuario,
+        f.RazonSocial AS RazonSocialCliente,
 
         empresa.Nombre AS NombreEmpresa,
 
@@ -20,7 +23,9 @@ const consultarFactura = async (idFactura, idUsuario) => {
         sar.CAI, sar.PuntoEmision, sar.CodigoDocumento, sar.RangoInicial, sar.RangoFinal, sar.FechaLimiteEmision
         FROM Factura f
         
-        INNER JOIN Usuario u ON f.IDUsuario = u.IDUsuario
+        LEFT JOIN Usuario u ON f.IDUsuario = u.IDUsuario
+        LEFT JOIN Orden o ON o.IDOrden = f.IDOrden
+        LEFT JOIN CompradorTaquilla ct ON ct.IDComprador = o.IDComprador
         INNER JOIN ConfiguracionSAR sar ON f.IDConfigSAR = sar.IDConfigSAR
         INNER JOIN Empresa empresa ON sar.IDEmpresa = empresa.IDEmpresa
         INNER JOIN Direccion direccion ON empresa.IDDireccion = direccion.IDDireccion
@@ -33,6 +38,16 @@ const consultarFactura = async (idFactura, idUsuario) => {
         return null;
     }
 
+    const {
+        NombreCompradorTaquilla,
+        NombreUsuario,
+        RTNTaquilla,
+        RTNUsuario,
+        ...datosFactura
+    } = facturas[0];
+    datosFactura.NombreCliente = NombreCompradorTaquilla || NombreUsuario;
+    datosFactura.RTNCliente = RTNTaquilla || RTNUsuario;
+
     const [detalles] = await conexion.query(`
         SELECT
         Descripcion, PrecioUnitario, Descuento, TasaISV, ISV, Subtotal,TotalDetalle
@@ -42,7 +57,7 @@ const consultarFactura = async (idFactura, idUsuario) => {
     `, [idFactura]);
 
     return {
-        ...facturas[0],
+        ...datosFactura,
         Detalles: detalles
     };
 };

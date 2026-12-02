@@ -67,6 +67,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         mostrar('invoice-deadline', String(factura.FechaLimiteEmision).slice(0, 10));
         mostrar('customer-name', factura.NombreCliente);
         mostrar('customer-rtn', factura.RTNCliente || 'No registrado');
+        mostrar('customer-legal-name', factura.RazonSocialCliente);
 
         const detalles = document.getElementById('invoice-details');
         detalles.replaceChildren();
