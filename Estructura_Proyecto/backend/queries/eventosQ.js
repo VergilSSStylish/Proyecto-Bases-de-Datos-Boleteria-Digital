@@ -127,9 +127,10 @@ const crearEvento = async (datos) => {
             codVestimenta,
             RutaImagen,
             PermiteAcompanante,
-            MaxAcompanantes
+            MaxAcompanantes,
+            TipoImporte
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `, [
         datos.Titulo,
         datos.Descripcion,
@@ -142,7 +143,8 @@ const crearEvento = async (datos) => {
         datos.codVestimenta,
         datos.RutaImagen,
         datos.PermiteAcompanante,
-        datos.MaxAcompanantes
+        datos.MaxAcompanantes,
+        datos.TipoImporte
     ]);
 
     return resultado.insertId;

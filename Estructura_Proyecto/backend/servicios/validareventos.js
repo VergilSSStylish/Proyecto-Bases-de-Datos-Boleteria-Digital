@@ -14,6 +14,7 @@ const validarEvento = async (datos, fechaGuardada = null) => {
         codVestimenta,
         PermiteAcompanante,
         MaxAcompanantes,
+        TipoImporte = 'G15',
         Categorias
     } = datos;
  
@@ -128,6 +129,10 @@ if (
         return 'La opción de acompañantes no es válida.';
     }
  
+    if (!['G15', 'EXE'].includes(TipoImporte)) {
+        return 'El tipo de importe no es válido.';
+    }
+
     let cantidadAcompanantes = null;
  
     if (Number(PermiteAcompanante) === 1) {
@@ -155,6 +160,7 @@ if (
             codVestimenta: codVestimenta?.trim() || null,
             PermiteAcompanante: Number(PermiteAcompanante),
             MaxAcompanantes: cantidadAcompanantes,
+            TipoImporte,
             Categorias: categoriasNumericas
         }
     };

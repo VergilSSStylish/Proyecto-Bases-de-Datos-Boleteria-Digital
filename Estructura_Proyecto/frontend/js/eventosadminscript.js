@@ -117,6 +117,7 @@ async function crearEventoAdmin(evento) {
             MaxAcompanantes: permiteAcompanante
                 ? Number(document.getElementById('crear-max-acompanantes').value)
                 : null,
+            TipoImporte: document.getElementById('crear-exento').checked ? 'EXE': 'G15',
             Categorias: categoriasSeleccionadas
         };
 
