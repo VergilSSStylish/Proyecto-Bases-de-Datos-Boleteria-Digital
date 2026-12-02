@@ -81,9 +81,8 @@
 
                         <select class="form-select" id="estado-factura">
                             <option value="">Todos los estados</option>
-                            <option>Emitida</option>
-                            <option>Anulada</option>
-                            <option>Sin factura</option>
+                            <option value="1">Emitida</option>
+                            <option value="2">Anulada</option>
                         </select>
 
                         <div class="filtro-fecha">
@@ -109,36 +108,13 @@
                                     <th>Fecha de emisión</th>
                                     <th>Total</th>
                                     <th>Estado</th>
+                                    <th>Acciones</th>
                                 </tr>
                             </thead>
 
-                            <!-- aqui se van a renderizar las facturas de la bd -->
                             <tbody id="lista-facturas">
                                 <tr>
-                                    <td>000-001-01-00000001</td>
-                                    <td>Daniel Castillo</td>
-                                    <td>—</td>
-                                    <td>28/11/2026</td>
-                                    <td>L 2,500.00</td>
-                                    <td>
-                                        <span class="facturacion-estado aprobado">
-                                            Emitida
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <div class="facturacion-acciones">
-                                            <button class="btn btn-outline-primary btn-sm"
-                                                    data-bs-toggle="modal"
-                                                    data-bs-target="#modalDetalleOrden">
-                                                <i class="fa-solid fa-eye"></i> Detalles
-                                            </button>
-
-                                            <a href="factura.html?idFactura=1"
-                                               class="btn btn-outline-warning btn-sm">
-                                                <i class="fa-solid fa-file-invoice"></i> Factura
-                                            </a>
-                                        </div>
-                                    </td>
+                                    <td colspan="7">Cargando facturas...</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -147,19 +123,19 @@
                     <div class="facturacion-footer">
                         <div class="facturacion-total">
                             <span>Facturas:
-                                <strong id="cantidad-facturas">1</strong>
+                                <strong id="cantidad-facturas">0</strong>
                             </span>
                             <span>Total facturado:
-                                <strong id="total-facturado">L 2,500.00</strong>
+                                <strong id="total-facturado">L 0.00</strong>
                             </span>
                         </div>
 
                         <div class="pagination-admin" id="paginacion-facturas">
-                            <button type="button">
+                            <button type="button" id="pagina-anterior" disabled>
                                 <i class="fa-solid fa-chevron-left"></i>
                             </button>
-                            <button type="button" class="active">1</button>
-                            <button type="button">
+                            <span id="pagina-facturas">1 / 1</span>
+                            <button type="button" id="pagina-siguiente" disabled>
                                 <i class="fa-solid fa-chevron-right"></i>
                             </button>
                         </div>
@@ -532,6 +508,8 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../js/protegeradmin.js"></script>
+    <script src="../js/facturacionadminscript.js"></script>
 
 </body>
 </html>

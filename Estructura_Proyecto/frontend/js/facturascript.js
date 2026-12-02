@@ -1,7 +1,11 @@
 document.addEventListener('DOMContentLoaded', async () => {
-    const API_FACTURAS_URL = 'http://127.0.0.1:3000/api/facturas';
+    const parametros = new URLSearchParams(window.location.search);
+    const modoAdmin = parametros.get('admin') === '1';
+    const API_FACTURAS_URL = modoAdmin
+        ? 'http://127.0.0.1:3000/api/admin/facturas'
+        : 'http://127.0.0.1:3000/api/facturas';
     const token = localStorage.getItem('token');
-    const idFactura = new URLSearchParams(window.location.search).get('idFactura');
+    const idFactura = parametros.get('idFactura');
     const loading = document.getElementById('invoice-loading');
     const error = document.getElementById('invoice-error');
     const contenido = document.getElementById('invoice-content');
@@ -11,7 +15,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
     }
 
-    const moneda = valor => `L ${Number(valor || 0).toFixed(2)}`;
+    if (modoAdmin) {
+        const enlaceRegresar = document.getElementById('invoice-nav-tickets');
+        enlaceRegresar.href = 'facturacionadmin.html';
+        enlaceRegresar.textContent = 'Regresar';
+        document.getElementById('invoice-nav-events').hidden = true;
+
+        const enlaceTickets = document.getElementById('invoice-tickets-link');
+        enlaceTickets.href = 'facturacionadmin.html';
+        enlaceTickets.innerHTML = '<i class="fa-solid fa-arrow-left"></i> Regresar';
+    }
+
+    const moneda = (valor) => (`L ${Number(valor || 0).toFixed(2)}`);
     const mostrar = (id, valor) => {
         document.getElementById(id).textContent = valor || '—';
     };
@@ -24,8 +39,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (respuesta.status === 401) {
             localStorage.removeItem('token');
+            localStorage.removeItem('usuario');
             window.location.href = 'login.html';
             return;
+        }
+
+        if (respuesta.status === 403 && modoAdmin) {
+            throw new Error('Acceso Denegado');
         }
 
         if (!respuesta.ok || !resultado.exitoso) {

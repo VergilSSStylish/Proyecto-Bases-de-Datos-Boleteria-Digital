@@ -5,6 +5,7 @@ const bcrypt = require('bcrypt');
 
 const verificarToken = require('../servicios/auth');
 const adminQ = require('../queries/adminQ');
+const facturasQ = require('../queries/facturasQ');
 
 
 const { clearParserCache } = require('mysql2'); //LA VERDAD NO SE PARA QUE FUNCIONA PERO AHI LO DEJO POR SI ACASO 
@@ -125,6 +126,48 @@ async function soloAdmin(req,res) {
     }
     return true;
 }
+
+router.get('/facturas', verificarToken, async (req, res) => {
+    try {
+        if (!(await soloAdmin(req, res))) return;
+        const facturas = await adminQ.obtenerFacturas();
+        res.json({ exitoso: true, facturas });
+    } catch (error) {
+        console.error('Error listando facturas', error);
+        res.status(500).json({
+            exitoso: false,
+            mensaje: 'Error obteniendo las facturas'
+        });
+    }
+});
+
+router.get('/facturas/:idFactura', verificarToken, async (req, res) => {
+    const idFactura = Number(req.params.idFactura);
+
+    if (!Number.isSafeInteger(idFactura) || idFactura <= 0) {
+        return res.status(400).json({
+            exitoso: false,
+            mensaje: 'ID Factura invalido'
+        });
+    }
+
+    try {
+        if (!(await soloAdmin(req, res))) return;
+        const factura = await facturasQ.obtenerFacturaAdmin(idFactura);
+        if (!factura) {
+            return res.status(404).json({
+                exitoso: false, mensaje: 'Factura no encontrada'
+            });
+        }
+
+        res.json({ exitoso: true, factura });
+    } catch (error) {
+        console.error('Error modo admin - obteniendo factura', error);
+        res.status(500).json({
+            exitoso: false, mensaje: 'No se pudo cargar la factura'
+        });
+    }
+});
 
 //LISTA DE ENCARGADOS Y ROLES DISPONIBLES PARA EL FORMULARIO
 router.get('/encargados', verificarToken, async (req,res) => {

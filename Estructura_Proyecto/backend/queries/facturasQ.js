@@ -1,6 +1,8 @@
 const conexion = require('../config/conexion');
 
-const obtenerFacturaCliente = async (idFactura, idUsuario) => {
+const consultarFactura = async (idFactura, idUsuario) => {
+    const filtroUsuario = idUsuario === undefined ? '' : 'AND f.IDUsuario = ?';
+    const parametrosFactura = idUsuario === undefined ? [idFactura] : [idFactura, idUsuario];
     const [facturas] = await conexion.query(`
         SELECT
         f.IDFactura, f.IDOrden, f.NumeroFactura, f.FechaEmision,
@@ -24,8 +26,8 @@ const obtenerFacturaCliente = async (idFactura, idUsuario) => {
         INNER JOIN Direccion direccion ON empresa.IDDireccion = direccion.IDDireccion
         INNER JOIN Municipio municipio ON direccion.IDMunicipio = municipio.IDMunicipio
         INNER JOIN Departamentos departamento ON municipio.IDDpto = departamento.IDDpto
-        WHERE f.IDFactura = ? AND f.IDUsuario = ?
-    `, [idFactura, idUsuario]);
+        WHERE f.IDFactura = ? ${filtroUsuario}
+    `, parametrosFactura);
 
     if (facturas.length === 0) {
         return null;
@@ -45,4 +47,10 @@ const obtenerFacturaCliente = async (idFactura, idUsuario) => {
     };
 };
 
-module.exports = { obtenerFacturaCliente };
+const obtenerFacturaCliente = (idFactura, idUsuario) =>
+    consultarFactura(idFactura, idUsuario);
+
+const obtenerFacturaAdmin = idFactura =>
+    consultarFactura(idFactura);
+
+module.exports = { obtenerFacturaCliente, obtenerFacturaAdmin };
