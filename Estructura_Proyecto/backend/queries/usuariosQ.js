@@ -34,4 +34,6 @@ const insertarUsuario = async (usuario) => {
     );
     return resultado.insertId;
 };
+
+
 module.exports = {obtenerUsuarioPorCorreo,insertarUsuario};

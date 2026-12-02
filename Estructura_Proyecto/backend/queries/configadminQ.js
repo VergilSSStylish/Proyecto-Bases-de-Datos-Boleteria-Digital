@@ -13,8 +13,7 @@ const obtenerPerfil = async (idUsuario) => {
         FROM Usuario u
         INNER JOIN TipoUsuario tu
             ON u.IDTipoUsuario = tu.IDTipoUsuario
-        WHERE u.IDUsuario = ?
-        `,
+        WHERE u.IDUsuario = ?`,
         [idUsuario]
     );
     return resultado[0];
