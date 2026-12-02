@@ -189,7 +189,7 @@ ORDER BY Estado = 1 DESC, FechaDevolucion DESC;
 
 
 
-UPDATE ConfiguracionSAR SET CorrelativoActual = 12 WHERE IDConfigSAR = 1;
+UPDATE ConfiguracionSAR SET CorrelativoActual = 13 WHERE IDConfigSAR = 1;
 
 
 SET @evento = (SELECT IDEvento FROM Evento WHERE Titulo = 'Prueba de Puerta');

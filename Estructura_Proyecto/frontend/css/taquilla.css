@@ -179,7 +179,17 @@
         font-size: 0.8rem;
     }
 }
+#lista-ventas .fila-datos {
+    flex: 1 1 100%;
+}
 
+#lista-ventas .btn-canjear {
+    flex: 1;
+    text-align: center;
+    text-decoration: none;
+    padding: 0.5rem;
+    font-size: 0.9rem;
+}
 @media (max-width: 900px) {
     .taquilla-grid {
         grid-template-columns: 1fr;

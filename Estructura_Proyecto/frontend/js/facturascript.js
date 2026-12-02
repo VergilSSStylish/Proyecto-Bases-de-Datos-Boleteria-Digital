@@ -1,6 +1,7 @@
 document.addEventListener('DOMContentLoaded', async () => {
     const parametros = new URLSearchParams(window.location.search);
     const modoAdmin = parametros.get('admin') === '1';
+    const modoTaquilla = parametros.get('taquilla') === '1';
     const API_FACTURAS_URL = modoAdmin
         ? 'http://127.0.0.1:3000/api/admin/facturas'
         : 'http://127.0.0.1:3000/api/facturas';
@@ -23,6 +24,17 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const enlaceTickets = document.getElementById('invoice-tickets-link');
         enlaceTickets.href = 'facturacionadmin.html';
+        enlaceTickets.innerHTML = '<i class="fa-solid fa-arrow-left"></i> Regresar';
+    }
+
+    if (modoTaquilla) {
+        const enlaceRegresar = document.getElementById('invoice-nav-tickets');
+        enlaceRegresar.href = 'taquilla.html';
+        enlaceRegresar.textContent = 'Regresar';
+        document.getElementById('invoice-nav-events').hidden = true;
+
+        const enlaceTickets = document.getElementById('invoice-tickets-link');
+        enlaceTickets.href = 'taquilla.html';
         enlaceTickets.innerHTML = '<i class="fa-solid fa-arrow-left"></i> Regresar';
     }
 

@@ -243,7 +243,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (r.exitoso) imprimir(r.boletos);
             });
             const enlaceFactura = crear("a", "btn-canjear", "Ver factura");
-            enlaceFactura.href = `factura.html?idFactura=${encodeURIComponent(venta.IDFactura)}`;
+            enlaceFactura.href = `factura.html?idFactura=${encodeURIComponent(venta.IDFactura)}&taquilla=1`;
             enlaceFactura.target = "_blank";
             enlaceFactura.rel = "noopener";
             fila.append(datos, boton, enlaceFactura);

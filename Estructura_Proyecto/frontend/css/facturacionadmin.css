@@ -252,4 +252,15 @@
     .facturacion-total {
         width: 100%;
     }
+    
+}
+
+.badge-pendientes {
+    margin-left: 6px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--theme-dark);
+    background-color: var(--theme-yellow);
 }
