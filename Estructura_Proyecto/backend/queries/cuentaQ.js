@@ -1,11 +1,15 @@
 const conexion = require('../config/conexion');
 
+//perfil y seguridad
 const obtenerPerfil = async (idUsuario) => {
     const [resultado] = await conexion.query(
         `SELECT 
             u.IDUsuario,
+            u.PNombre,
+            u.PApellido,
             CONCAT_WS(' ', u.PNombre, u.PApellido) AS Nombre,
             u.Correo,
+            u.Telefono,
             tu.Nombre AS Rol
         FROM Usuario u
         INNER JOIN TipoUsuario tu
@@ -13,10 +17,83 @@ const obtenerPerfil = async (idUsuario) => {
         WHERE u.IDUsuario = ?`,
         [idUsuario]
     );
-
     return resultado[0];
 };
 
+const verificarCorreo = async (correo, idUsuario) => {
+    const [resultado] = await conexion.query (
+        `SELECT IDUsuario FROM Usuario WHERE Correo = ? AND IDUsuario != ?`,
+        [correo, idUsuario]
+    );
+    return resultado.length > 0;
+}
+
+const actualizarDatos = async (idUsuario, pNombre, pApellido, correo, telefono) => {
+    const [resultado] = await conexion.query (
+        `UPDATE Usuario
+        SET PNombre = ?, PApellido = ?, Correo = ?, Telefono = ?
+        WHERE IDUsuario = ?`,
+        [pNombre, pApellido, correo, telefono, idUsuario]
+    );
+    return resultado.affectedRows > 0;
+}
+
+const obtenerPasswordActual = async (idUsuario) => {
+    const [resultado] = await conexion.query (
+        `SELECT PasswordEncriptado FROM Usuario WHERE IDUsuario = ?`,
+        [idUsuario]
+    );
+    return resultado[0]?.PasswordEncriptado || null;
+}
+
+const actualizarPassword = async (idUsuario, nuevoPasswordEncriptado) => {
+    const [resultado] = await conexion.query (
+        `UPDATE Usuario
+        SET PasswordEncriptado = ?
+        WHERE IDUsuario = ?`,
+        [nuevoPasswordEncriptado, idUsuario]
+    );
+    return resultado.affectedRows > 0;
+}
+
+//autenticación
+const obtenerUsuarioPorCorreo = async (correo) => {
+    const [resultado] = await conexion.query(//el estado de usuario debe incluirse si se considera necesario, pero no esta en la base de datos
+        `SELECT u.IDUsuario, u.PNombre,u.PApellido,
+            u.Correo, u.PasswordEncriptado, u.IDTipoUsuario,
+            t.Nombre AS TipoUsuario
+            FROM Usuario u
+        INNER JOIN TipoUsuario t ON t.IDTipoUsuario = u.IDTipoUsuario
+            WHERE u.Correo = ?`,
+        [correo]
+    );
+    return resultado[0];
+};
+
+const insertarUsuario = async (usuario) => {
+    const [resultado] = await conexion.query(
+        `INSERT INTO Usuario (
+            PNombre,SNombre, PApellido, SApellido,Telefono,
+            Correo, FechaNac,Genero, RTN,PasswordEncriptado,IDTipoUsuario
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+            usuario.primerNombre,
+            usuario.segundoNombre || null,
+            usuario.primerApellido,
+            usuario.segundoApellido || null,
+            usuario.telefono,
+            usuario.correo,
+            usuario.fechaNacimiento,
+            usuario.genero || null,
+            usuario.rtn || null,
+            usuario.password,
+            usuario.IDTipoUsuario
+        ]
+    );
+    return resultado.insertId;
+};
+
+//tarjetas 
 const obtenerTarjetas = async (idUsuario) => {
     const [resultado] = await conexion.query(
         `SELECT
@@ -44,7 +121,6 @@ const obtenerIdTipoTarjeta = async (nombreTipo) =>{
 };
 
 const agregarTarjeta = async (idUsuario, titular, panEnmascarado, fechaExp, idTipoTarjeta) =>{
-    // ehhhh guys, creo que se tiene que hacer un cambio en la tarjeta porque el cvv NUNCA  se guarda en el BD XD entonces pongo 000 para no alterar la BD XDDDD
     const [resultado] = await conexion.query(
         `
         INSERT INTO Tarjeta(PAN, NombreTitular, CVV, FechaExp, IDTiposTarjetas, IDUsuario)
@@ -124,6 +200,12 @@ const desactivarCuenta = async (idUsuario) => {
 };
 module.exports = {
     obtenerPerfil,
+    verificarCorreo,
+    actualizarDatos,
+    obtenerPasswordActual,
+    actualizarPassword,
+    obtenerUsuarioPorCorreo,
+    insertarUsuario,
     obtenerTarjetas,
     obtenerIdTipoTarjeta,
     agregarTarjeta,
@@ -132,8 +214,3 @@ module.exports = {
     contarBoletosFuturos,
     desactivarCuenta
 };
-
-
-
-
-

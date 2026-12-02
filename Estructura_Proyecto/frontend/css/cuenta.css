@@ -45,7 +45,8 @@ section {
     color: var(--theme-blue);
 }
 
-#img-logo {
+#img-logo,
+#img-logo-mobile {
     max-width: 120px;
     width: 100%;
 }
@@ -523,7 +524,8 @@ section {
         justify-content: center;
     }
 }
-/* --- P03: historial de eventos y devoluciones --- */
+
+/*---historial de eventos y devoluciones---*/
 .profile-card-wide {
     grid-column: 1 / -1;
 }
@@ -602,4 +604,10 @@ section {
 
 .btn-danger-modal:hover {
     background-color: #dc2626;
+/* Mensajes de validación en formularios de perfil y contraseña */
+.form-feedback {
+    font-size: 0.88rem;
+    min-height: 20px;
+    margin: 0;
+ }
 }

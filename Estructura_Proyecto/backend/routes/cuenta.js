@@ -5,7 +5,7 @@ const bcrypt = require('bcrypt');
 const verificarToken = require('../servicios/auth');
 const cuentaQueries = require('../queries/cuentaQ');
 
-// Solo existen visa y mastercar, tenemosq que poner mas XD
+//valida tarjetas Visa y Mastercard
 function detectarMarca(numero) {
     if (/^4/.test(numero)) return 'Visa';
     if (/^(5[1-5]|2[2-7])/.test(numero)) return 'Mastercard';
@@ -26,7 +26,73 @@ router.get('/perfil', verificarToken, async (req, res) =>{
     }
 });
 
-// POST | /api/cuenta/logout
+// PUT | /api/cuenta/perfil para actualizar datos del usuario
+router.put('/perfil', verificarToken, async (req, res) => {
+    try {
+        const { pNombre, pApellido, correo, telefono } = req.body;
+
+        if (!pNombre?.trim() || !pApellido?.trim() || !correo?.trim() || !telefono?.trim()) {
+            return res.status(400).json({ mensaje: 'Todos los campos son obligatorios.' });
+        }
+
+        const correoOcupado = await cuentaQueries.verificarCorreo(correo.trim(), req.usuarioId);
+        if (correoOcupado) {
+            return res.status(400).json({ mensaje: 'Este correo ya está en uso por otra cuenta.' });
+        }
+
+        const actualizado = await cuentaQueries.actualizarDatos(
+            req.usuarioId,
+            pNombre.trim(),
+            pApellido.trim(),
+            correo.trim(),
+            telefono.trim()
+        );
+
+        if (!actualizado) {
+            return res.status(404).json({ mensaje: 'No se pudo actualizar el perfil.' });
+        }
+
+        res.json({ mensaje: 'Datos actualizados correctamente.' });
+    } catch (error) {
+        console.error('Error al actualizar perfil:', error);
+        res.status(500).json({ mensaje: 'Error interno al actualizar datos.' });
+    }
+});
+
+//PUT | /api/cuenta/password para cambiar contraseña
+router.put('/password', verificarToken, async (req, res) => {
+    try {
+        const { passwordActual, passwordNueva } = req.body;
+
+        if (!passwordActual || !passwordNueva) {
+            return res.status(400).json({ mensaje: 'Debes completar todos los campos.' });
+        }
+
+        if (passwordNueva.length < 8) {
+            return res.status(400).json({ mensaje: 'La nueva contraseña debe tener al menos 8 caracteres.' });
+        }
+
+        const hashActual = await cuentaQueries.obtenerPasswordActual(req.usuarioId);
+        if (!hashActual) {
+            return res.status(404).json({ mensaje: 'Usuario no encontrado.' });
+        }
+
+        const coincide = await bcrypt.compare(passwordActual, hashActual);
+        if (!coincide) {
+            return res.status(400).json({ mensaje: 'La contraseña actual es incorrecta.' });
+        }
+
+        const nuevoHash = await bcrypt.hash(passwordNueva, 10);
+        await cuentaQueries.actualizarPassword(req.usuarioId, nuevoHash);
+
+        res.json({ mensaje: 'Contraseña actualizada correctamente.' });
+    } catch (error) {
+        console.error('Error al cambiar contraseña:', error);
+        res.status(500).json({ mensaje: 'Error interno al cambiar la contraseña.' });
+    }
+});
+
+//POST | /api/cuenta/logout
 router.post('/logout', verificarToken, (req, res) => {
     // Con JWT el servidor no guarda sesión; el frontend borra el token
     res.json({ mensaje: 'Sesión cerrada' });
@@ -44,8 +110,7 @@ router.get('/metodos-pago', verificarToken, async (req, res) => {
 });
 
 
-// POST /api/cuenta/metodos-pago ESTE ESTA BIEN FEO, hay que entenderle bien para la defensa
-
+//POST | /api/cuenta/metodos-pago ATENCIÓN AQUÍ
 router.post('/metodos-pago', verificarToken, async (req, res) => {
     try {
         const { titular, numero, expiracion } = req.body; 
@@ -111,7 +176,7 @@ router.post('/metodos-pago', verificarToken, async (req, res) => {
     }
 });
 
-// DELETE /api/cuenta/metodos-pago/:id
+//DELETE | /api/cuenta/metodos-pago/:id
 router.delete('/metodos-pago/:id', verificarToken, async (req, res) =>{
     try{
         const filas = await cuentaQueries.eliminarTarjeta(req.params.id, req.usuarioId);

@@ -37,7 +37,51 @@ async function api(ruta, opciones = {}) {
         return null;
     }
 }
-//PARTE DE TRINA
+
+async function apiPut(ruta, body) {
+    try {
+        const res = await fetch(API + ruta, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify(body)
+        });
+
+        const data = await res.json();
+
+        if(res.status === 401) {
+            localStorage.removeItem('token');
+            location.href = 'login.html';
+            return {
+                ok: false,
+                data
+            };
+        }
+
+        return {
+            ok: res.ok,
+            data
+        };
+
+    } catch (error) {
+        console.error('Error de conexión: ', error);
+        return {
+            ok: false,
+            data: {
+                mensaje: 'Error de conexión con el servidor.'
+            }
+        }
+    }
+}
+
+function mostrarMensaje(id, texto, esError = false) {
+    const el = document.getElementById(id);
+    if(!el) return;
+    el.textContent = texto;
+    el.style.color = esError ? '#dc3545': '#198754'
+}
 
 document.addEventListener("DOMContentLoaded", () => {
     const btnOpenModal = document.getElementById("btn-add-payment");
@@ -57,7 +101,6 @@ document.addEventListener("DOMContentLoaded", () => {
         paymentModal.classList.remove("active");
         paymentForm.reset();
     }
-
 
     // Mostrar una vista previa de los tickets comprados
     async function cargarTicketsPreview() {
@@ -80,7 +123,7 @@ document.addEventListener("DOMContentLoaded", () => {
             lista.textContent = 'Todavía no tienes tickets comprados.';
             return;
         }
-//añadi este
+
         // Mostrar solamente los primeros 3 tickets
         console.log(tickets);
         tickets.slice(0, 3).forEach(ticket => {
@@ -110,6 +153,7 @@ document.addEventListener("DOMContentLoaded", () => {
             `;
 
             lista.appendChild(tarjeta);
+
         });
     }
 
@@ -193,15 +237,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         e.target.value = value;
     });
-    //PARTE DE OMAR DE CONEXION DE FRONTED CON BACKEND, como odio esto
-        // Perfil
-    async function cargarPerfil() {
-        const u = await api('/cuenta/perfil');
-        if (!u) return;
-        document.getElementById('profile-name').textContent = u.Nombre;
-        document.getElementById('profile-email').textContent = u.Correo;
-    }
-
+    
     // Tarjetas
     const iconos = { visa: 'fa-cc-visa', mastercard: 'fa-cc-mastercard' };
 
@@ -250,7 +286,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // QUITE LA PARTE DE TRINA PARA PONER LA PARTE CORRECTA
      paymentForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         const datos = {
@@ -268,9 +303,8 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-
     //PARTE DE OMAR
-        // Cerrar sesión
+    // Cerrar sesión
     document.getElementById('btn-logout').addEventListener('click', async () => {
         await api('/cuenta/logout', { method: 'POST' });
         localStorage.removeItem('token');
@@ -326,6 +360,60 @@ document.addEventListener("DOMContentLoaded", () => {
             deleteError.textContent = 'Error de conexión con el servidor.';
             deleteError.style.display = '';
         }
+    });
+    //cargar datos actuales del perfil
+    async function cargarPerfil() {
+        const u = await api('/cuenta/perfil/');
+        if (!u) return;
+    
+        document.getElementById('profile-name').textContent = u.Nombre;
+        document.getElementById('profile-email').textContent = u.Correo;
+
+        document.getElementById('input-pnombre').value = u.PNombre || '';
+        document.getElementById('input-papellido').value = u.PApellido || '';
+        document.getElementById('input-correo').value = u.Correo || '';
+        document.getElementById('input-telefono').value = u.Telefono || '';
+    }   
+
+    //guardar/submit cambios del perfil
+    document.getElementById('form-datos-perfil').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const pNombre = document.getElementById('input-pnombre').value.trim();
+        const pApellido = document.getElementById('input-papellido').value.trim();
+        const correo = document.getElementById('input-correo').value.trim();
+        const telefono = document.getElementById('input-telefono').value.trim();
+
+        const { ok, data } = await apiPut('/cuenta/perfil', {
+            pNombre, pApellido, correo, telefono
+        });
+
+        mostrarMensaje('msg-perfil', data.mensaje, !ok);
+        if (ok) cargarPerfil(); // Actualiza el encabezado al instante
+    });
+
+    //cambiar contraseña
+    document.getElementById('form-cambiar-password').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const passwordActual = document.getElementById('pass-actual').value;
+        const passwordNueva = document.getElementById('pass-nueva').value;
+        const passwordConfirmar = document.getElementById('pass-confirmar').value;
+
+        if (passwordNueva !== passwordConfirmar) {
+            mostrarMensaje('msg-password', 'Las contraseñas nuevas no coinciden.', true);
+            return;
+        }
+
+        if (passwordActual === passwordNueva) {
+            mostrarMensaje('msg-password', 'La nueva contraseña debe ser diferente a la actual.', true);
+            return;
+        }
+
+        const { ok, data } = await apiPut('/cuenta/password', {
+            passwordActual, passwordNueva
+        });
+
+        mostrarMensaje('msg-password', data.mensaje, !ok);
+        if (ok) e.target.reset();
     });
 
     // Al cargar la página SIEMPRE PASARA ESO

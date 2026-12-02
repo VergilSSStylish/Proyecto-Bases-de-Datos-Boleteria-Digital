@@ -86,9 +86,6 @@
 
                     <!--aquí se renderizarán los métodos guardados de la bd-->
                     <div id="payment-methods-list" class="items-list">
-                        
-                       
-
                     </div>
                 </div>
 
@@ -99,11 +96,11 @@
                         <a href="tickets.html" class="btn-history">Ver todos</a>
                     </div>
 
-                 <!-- Aquí se mostrarán los últimos tickets -->
-                 <div id="preview-tickets-list" class="items-list">
-                     <p>Cargando tickets...</p>
+                 <!--aquí se mostrarán los últimos tickets -->
+                    <div id="preview-tickets-list" class="items-list">
+                        <p>Cargando tickets...</p>
+                    </div>
                 </div>
-</div>
 
                 <div class="profile-card profile-card-wide">
                     <div class="card-header"> 
@@ -115,8 +112,73 @@
                     <h3 class="history-subtitle"><i class="fa-solid fa-rotate-left"></i> Devoluciones </h3>
                     <div id="history-refunds-list" class="items-list"></div>
                 </div>
-</div>
 
+                <div class="profile-card">
+                    <div class="card-header">
+                        <h2><i class="fa-solid fa-user-pen"></i>
+                        Datos Personales
+                        </h2>
+                    </div>
+                    <form id="form-datos-perfil" class="modal-form">
+                        <div class="form-row-2">
+                            <div class="form-group">
+                                <label for="input-pnombre">Primer Nombre</label>
+                                <input type="text" id="input-pnombre" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="input-papellido">Primer Apellido</label>
+                                <input type="text" id="input-papellido" required>
+                            </div>
+                        </div>
+                        <div class="form-row-2">
+                            <div class="form-group">
+                                <label for="input-correo">Correo</label>
+                                <input type="email" id="input-correo" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="input-telefono">Teléfono</label>
+                                <input type="text" id="input-telefono" required>
+                            </div>
+                        </div>
+
+                        <p id="msg-perfil" class="mt-2 mb-2" style="font-size: 0.9rem;"></p>
+
+                        <button type="submit" class="btn-primary-modal">
+                            <i class="fa-solid fa-floppy-disk"></i>Guardar cambios
+                        </button>
+                    </form>
+                </div>
+
+                <!--cambiar contraseña-->
+                <div class="profile-card">
+                    <div class="card-header">
+                        <h2><i class="fa-solid fa-shield-halved"></i> Seguridad y contraseña</h2>
+                    </div>
+
+                    <form id="form-cambiar-password" class="modal-form">
+                        <div class="form-group">
+                            <label for="pass-actual">Contraseña actual</label>
+                            <input type="password" id="pass-actual" required>
+                        </div>
+
+                        <div class="form-row-2">
+                            <div class="form-group">
+                                <label for="pass-nueva">Nueva contraseña</label>
+                                <input type="password" id="pass-nueva" minlength="8" placeholder="Mínimo 8 caracteres" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="pass-confirmar">Confirmar contraseña</label>
+                                <input type="password" id="pass-confirmar" minlength="8" required>
+                            </div>
+                        </div>
+
+                        <p id="msg-password" class="mt-2 mb-2" style="font-size: 0.9rem;"></p>
+
+                        <button type="submit" class="btn-primary-modal">
+                            <i class="fa-solid fa-key"></i> Actualizar contraseña
+                        </button>
+                    </form>
+                </div>
             </div>
         </div>
     </section>

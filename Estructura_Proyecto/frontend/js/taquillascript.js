@@ -87,14 +87,14 @@ document.addEventListener("DOMContentLoaded", () => {
         <input type="text" class="campo-texto acomp-nombre" placeholder="Nombre del acompañante" maxlength="50" required>
         <input type="text" class="campo-texto acomp-dni" placeholder="DNI (13 dígitos)" maxlength="13" pattern="[0-9]{13}" required>
         <button type="button" class="btn-quitar" title="Quitar"><i class="fa-solid fa-xmark"></i></button>`;
-        fila.querySelector(".btn-quitar").addEventListener("click", () => { fila.remove(); racalcular(); });
+        fila.querySelector(".btn-quitar").addEventListener("click", () => { fila.remove(); recalcular(); });
         listaAcomp.appendChild(fila);
         recalcular();
     });
 
     function recalcular() {
         const zona = zonas.find( z => z.IDZonaPrecio == selZona.value);
-        const desc = descuentos.find( d => d.idTipoDescuento == selDescuento.value);
+        const desc = descuentos.find( d => d.IDTipoDescuento == selDescuento.value);
         const boletos = (Number($("cantidad").value) || 0) + listaAcomp.children.length;
         const precio = zona ? Number(zona.Precio) : 0;
         const descuento = redondear(redondear(precio * Number(desc?.Descuento || 0) / 100) * boletos);
@@ -162,7 +162,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const { comprador } = await api(`/comprador/${e.target.value}`);
         if (!comprador) return;
         $("comprador-nombre").value = comprador.Nombre;
-        $("compardor-telefono").value = comprador.Telefono || "";
+        $("comprador-telefono").value = comprador.Telefono || "";
         $("comprador-correo").value = comprador.Correo;
     });
     $("con-rtn").addEventListener("change", (e) => {
@@ -242,7 +242,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 const r = await api(`/ventas/${venta.IDOrden}/boletos`);
                 if (r.exitoso) imprimir(r.boletos);
             });
-            fila.append(datos, boton);
+            const enlaceFactura = crear("a", "btn-canjear", "Ver factura");
+            enlaceFactura.href = `factura.html?idFactura=${encodeURIComponent(venta.IDFactura)}`;
+            enlaceFactura.target = "_blank";
+            enlaceFactura.rel = "noopener";
+            fila.append(datos, boton, enlaceFactura);
             return fila;
         }));
         if (!v.ventas?.length) $("lista-ventas").textContent = "Todavia no ha vendido hoy";
