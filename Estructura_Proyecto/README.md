@@ -127,3 +127,16 @@ ALTER TABLE Usuario ADD COLUMN Activo TINYINT(1) NOT NULL DEFAULT 1;
 ```
 
 Ya se corrigió el problema del código de vestimenta y los acompañantes en la pantalla de detalle del evento para probar que funciona, editen un evento existente o creen uno nuevo 
+
+### Carga de imágenes de eventos
+
+Se agregó la dependencia `multer` para permitir la carga y actualización de imágenes desde el panel de administración de eventos
+Después de realizar el `git pull`, ejecutar el siguiente comando desde la carpeta donde se encuentra el `package.json` del backend:
+
+`npm install`
+
+En caso de que aparezca el error `Cannot find module 'multer'`, ejecutar:
+`npm install multer`
+
+Luego, reiniciar el servidor
+Las imágenes se guardan directamente en `frontend/assets`. Los formatos permitidos son JPG, JPEG y PNG, con un tamaño máximo de 5 MB

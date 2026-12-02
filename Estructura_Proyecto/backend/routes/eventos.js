@@ -2,6 +2,44 @@ const express = require('express');
 const router = express.Router();
 const eventosQueries = require('../queries/eventosQ');
 const validareventos = require('../servicios/validareventos');
+const cargaImagenes = require('multer');
+const ruta = require('path');
+const { randomUUID: generarID } = require('crypto');
+
+// ubicacion de las imagenes
+const carpetaImagenes = ruta.join(
+    __dirname, '../../frontend/assets'
+);
+
+// almacenamiento de las imagenes
+const almacenamiento = cargaImagenes.diskStorage({
+    destination: (req, file, cb) => {
+        cb(null, carpetaImagenes);
+    },
+    filename: (req, file, cb) => {
+        const extension = ruta.extname(file.originalname).toLowerCase();
+        cb(null, 'evento-' + generarID() + extension);
+    }
+});
+
+// configuracion para subir imagenes
+const subirImagen = cargaImagenes({
+    storage: almacenamiento,
+    limits: { fileSize: 5 * 1024 * 1024 },
+    fileFilter: (req, file, cb) => {
+        const tipos = ['image/jpeg', 'image/png'];
+        const extensiones = ['.jpg', '.jpeg', '.png'];
+
+        if (
+            tipos.includes(file.mimetype) &&
+            extensiones.includes(ruta.extname(file.originalname).toLowerCase())
+        ) {
+            cb(null, true);
+        } else {
+            cb(new Error('Formato de imagen no permitido'));
+        }
+    }
+});
 
 router.get('/', async (req, res) => {
     try {
@@ -146,10 +184,14 @@ router.get('/categorias', async (req, res) => {
 
 
 // Crear un nuevo evento
-router.post('/', async (req, res) => {
+router.post('/', subirImagen.single('imagen'), async (req, res) => {
     try {
         // Validar los datos recibidos
-        const resultado = await validareventos(req.body);
+        const datosRecibidos = req.body.datos
+            ? JSON.parse(req.body.datos)
+            : req.body;
+
+        const resultado = await validareventos(datosRecibidos);
 
         // Si hay errores, responder con el mensaje
         if (typeof resultado === 'string') {
@@ -165,8 +207,10 @@ router.post('/', async (req, res) => {
             ...datosEvento
         } = resultado.datos;
 
-        // Agregar la imagen predeterminada
-        datosEvento.RutaImagen = 'img/evento-default.jpg';
+        // guardar la ruta de la imagen
+        datosEvento.RutaImagen = req.file
+            ? 'assets/' + req.file.filename
+            : 'assets/poster prueba.jpg';
 
         // Crear el evento
         const idEvento = await eventosQueries.crearEvento(datosEvento);
@@ -225,7 +269,7 @@ router.get('/:id', async (req, res) => {
 
 
 // Actualizar un evento existente
-router.put('/:id', async (req, res) => {
+router.put('/:id', subirImagen.single('imagen'), async (req, res) => {
     try {
         const idEvento = Number(req.params.id);
 
@@ -247,7 +291,9 @@ router.put('/:id', async (req, res) => {
         }
 
         // Si un campo llega vacío, se conserva el valor que ya tiene el evento
-        const datosRecibidos = { ...req.body };
+        const datosRecibidos = req.body.datos
+            ? JSON.parse(req.body.datos)
+            : { ...req.body };
 
         [
             'Titulo', 'Descripcion', 'RestriccionXEdad', 'Estado', 'Fecha',
@@ -285,6 +331,12 @@ router.put('/:id', async (req, res) => {
         } = resultado.datos;
 
         // Actualizar los datos generales
+        // cambiar la imagen si se selecciono una nueva
+        datosEvento.RutaImagen = req.file
+            ? 'assets/' + req.file.filename
+            : eventoExistente.RutaImagen;
+
+        // actualizar los datos generales
         await eventosQueries.actualizarEvento(idEvento, datosEvento);
 
         // Actualizar las categorías
@@ -344,6 +396,25 @@ router.delete('/:id', async (req, res) => {
             mensaje: 'No se pudo eliminar el evento. Puede tener boletos u otros registros asociados.'
         });
     }
+});
+
+// manejo de errores al subir imagenes
+router.use((error, req, res, next) => {
+    if (error.code === 'LIMIT_FILE_SIZE') {
+        return res.status(400).json({
+            exitoso: false,
+            mensaje: 'La imagen no puede superar los 5 MB.'
+        });
+    }
+
+    if (error.message === 'Formato de imagen no permitido') {
+        return res.status(400).json({
+            exitoso: false,
+            mensaje: 'Solo se permiten imagenes JPG, JPEG y PNG.'
+        });
+    }
+
+    next(error);
 });
 
 module.exports = router;

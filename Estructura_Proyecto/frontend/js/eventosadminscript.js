@@ -121,14 +121,20 @@ async function crearEventoAdmin(evento) {
             Categorias: categoriasSeleccionadas
         };
 
+        // enviar los datos y la imagen del evento
+        const formulario = new FormData();
+        formulario.append('datos', JSON.stringify(datosEvento));
+
+        const imagen = document.getElementById('crear-imagen').files[0];
+
+        if (imagen) {
+            formulario.append('imagen', imagen);
+        }
+
         const respuesta = await fetch(`${API_URL_EVENTOS}/eventos`, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(datosEvento)
+            body: formulario
         });
-
         const resultado = await respuesta.json();
 
         if (!respuesta.ok) {
@@ -392,6 +398,7 @@ async function cargarDatosEvento(idEvento) {
             );
         }
         idEventoEditar = evento.IDEvento;
+        document.getElementById('editar-imagen').value = '';
         elementosEventos.nombreEditar.value = evento.Titulo ?? '';
         elementosEventos.descripcionEditar.value = evento.Descripcion ?? '';
         elementosEventos.fechaEditar.value = evento.Fecha?.split('T')[0] ?? '';
@@ -455,14 +462,21 @@ async function actualizarEventoAdmin() {
                 : null,
             Categorias: categorias
         };
+        // enviar los datos actualizados y la imagen
+        const formulario = new FormData();
+        formulario.append('datos', JSON.stringify(datosEvento));
+
+        const imagen = document.getElementById('editar-imagen').files[0];
+
+        if (imagen) {
+            formulario.append('imagen', imagen);
+        }
+
         const respuesta = await fetch(
             `${API_URL_EVENTOS}/eventos/${idEventoEditar}`,
             {
                 method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(datosEvento)
+                body: formulario
             }
         );
         const resultado = await respuesta.json();

@@ -196,6 +196,7 @@ const actualizarEvento = async (idEvento, datos) => {
             HoraFin = COALESCE(?, HoraFin),
             IDRecinto = COALESCE(?, IDRecinto),
             codVestimenta = COALESCE(?, codVestimenta),
+            RutaImagen = COALESCE(?, RutaImagen),
             PermiteAcompanante = COALESCE(?, PermiteAcompanante),
             MaxAcompanantes = ?
         WHERE IDEvento = ?
@@ -209,6 +210,7 @@ const actualizarEvento = async (idEvento, datos) => {
         datos.HoraFin ?? null,
         datos.IDRecinto ?? null,
         datos.codVestimenta ?? null,
+        datos.RutaImagen ?? null,
         datos.PermiteAcompanante ?? null,
         datos.MaxAcompanantes ?? null,
         idEvento
