@@ -277,6 +277,57 @@ document.addEventListener("DOMContentLoaded", () => {
         location.href = 'index.html';
     });
 
+     // TODO LA LOICA DE ELIMINAR LA CUENTA
+    const deleteModal = document.getElementById('delete-modal');
+    const deleteForm = document.getElementById('delete-account-form');
+    const deleteError = document.getElementById('delete-error');
+
+    function cerrarDeleteModal() {
+        deleteModal.classList.remove('active');
+        deleteForm.reset();
+        deleteError.style.display = 'none';
+    }
+
+    document.getElementById('btn-delete-account').addEventListener('click', () => {
+        deleteModal.classList.add('active');
+    });
+    document.getElementById('btn-close-delete-modal').addEventListener('click', cerrarDeleteModal);
+    document.getElementById('btn-cancel-delete').addEventListener('click', cerrarDeleteModal);
+    deleteModal.addEventListener('click', (e) => {
+        if (e.target === deleteModal) cerrarDeleteModal();
+    });
+
+    deleteForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        deleteError.style.display = 'none';
+
+        try {
+            const res = await fetch(API + '/cuenta', {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: 'Bearer ' + token
+                },
+                body: JSON.stringify({ password: document.getElementById('delete-password').value })
+            });
+            const r = await res.json();
+
+            if (!res.ok) {
+                deleteError.textContent = r.mensaje || 'No se pudo eliminar la cuenta.';
+                deleteError.style.display = '';
+                return;
+            }
+
+            localStorage.removeItem('token');
+            localStorage.removeItem('usuario');
+            location.href = 'index.html';
+        } catch (error) {
+            console.error('Error al eliminar cuenta:', error);
+            deleteError.textContent = 'Error de conexión con el servidor.';
+            deleteError.style.display = '';
+        }
+    });
+
     // Al cargar la página SIEMPRE PASARA ESO
     cargarPerfil();
     cargarTarjetas();

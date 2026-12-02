@@ -18,6 +18,14 @@ const iniciarSesion = async (correo, contrasena) => {
         mensaje: 'Correo o contraseña incorrectos'
     };
     }
+
+    if(Number(usuario.Activo) !== 1){
+        return{
+            exitoso: false,
+            mensaje: 'Esta cuenta fue eliminada o está inactiva.'
+        };
+    }
+    
     return {
     exitoso: true,
     usuario: {
@@ -26,14 +34,7 @@ const iniciarSesion = async (correo, contrasena) => {
         tipo: usuario.TipoUsuario
     }
     };
-    /*
-if (!usuario.Activo) {
-    return {
-        exitoso: false,
-        mensaje: 'Tu cuenta está inactiva. Contacta al administrador.'
-    };
-}
-*/
+    
 };
 
 module.exports = {iniciarSesion};

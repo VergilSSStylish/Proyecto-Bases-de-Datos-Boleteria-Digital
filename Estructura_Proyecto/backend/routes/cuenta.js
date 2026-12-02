@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const bcrypt = require('bcrypt');
 
 const verificarToken = require('../servicios/auth');
 const cuentaQueries = require('../queries/cuentaQ');
@@ -124,6 +125,50 @@ router.delete('/metodos-pago/:id', verificarToken, async (req, res) =>{
         }
         console.error('Error al eliminar tarjeta', error);
         res.status(500).json({ mensaje: 'Error al eliminar el método de pago' });    
+    }
+});
+
+//ELIMINACION DE LA CUENTA, PERO PARA CONFIRMAR SE TIENE QUE PONER LA CONTRASENIA
+//NO VAYA A SER QUE LA BORREN POR MALDAD
+
+
+router.delete('/', verificarToken, async (req, res) => {
+    try {
+        const password = typeof req.body.password === 'string' ? req.body.password : '';
+        if (!password) {
+            return res.status(400).json({ mensaje: 'Ingresa tu contraseña.' });
+            //Validacion por si pone contasenia incorreta
+        }
+        
+        //TODOS ESTOS IF SON VALIDACIONES
+        //creo que los demas roles solo el admin debe poder borrarlos
+        const datos = await cuentaQueries.obtenerDatosEliminacion(req.usuarioId);
+        if (!datos) {
+            return res.status(404).json({ mensaje: 'Cuenta no encontrada.' });
+        }
+        if (datos.Rol !== 'Cliente') {
+            return res.status(403).json({ mensaje: 'Este tipo de cuenta no puede eliminarse aquí.' });
+        }
+
+        const valida = await bcrypt.compare(password, datos.PasswordEncriptado);
+        if (!valida) {
+            //usa el token para validar la contrase;a, bien fumado pero bueno
+            return res.status(400).json({ mensaje: 'Contraseña incorrecta.' });
+        }
+
+        //ESTA VALIDACION EVITARA QUE SE BORRE LA CUENTA EN CASO QUE TENGA TICKERS CMOMPRADOS ACTIVOS
+        const pendientes = await cuentaQueries.contarBoletosFuturos(req.usuarioId);
+        if (pendientes > 0) {
+            return res.status(409).json({
+                mensaje: `Tienes ${pendientes} boleto(s) de eventos próximos. Solicita su devolución antes de eliminar tu cuenta.`
+            });
+        }
+        //AQUI YA SE ELMINA INVOCANDO LA CONSULTAD DE DELETE DEL BACKEND QUERYS
+        await cuentaQueries.desactivarCuenta(req.usuarioId);
+        res.json({ mensaje: 'Cuenta eliminada' });
+    } catch (error) {
+        console.error('Error al eliminar cuenta:', error);
+        res.status(500).json({ mensaje: 'Error al eliminar la cuenta.' });
     }
 });
 

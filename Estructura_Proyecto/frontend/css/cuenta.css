@@ -569,3 +569,37 @@ section {
 .history-subtitle i {
     color: var(--theme-blue);
 }
+
+.profile-actions {
+    display: flex;
+    gap: 0.8rem;
+    flex-wrap: wrap;
+}
+
+.delete-warning {
+    margin: 0;
+    font-size: 0.9rem;
+    color: #d1d5db;
+}
+
+.form-error {
+    margin: 0;
+    font-size: 0.85rem;
+    color: #ef4444;
+}
+
+.btn-danger-modal {
+    background-color: #ef4444;
+    color: var(--theme-white);
+    border: none;
+    padding: 0.65rem 1.4rem;
+    border-radius: 10px;
+    font-family: var(--font-family-base);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.btn-danger-modal:hover {
+    background-color: #dc2626;
+}

@@ -62,9 +62,14 @@
                     </div>
                 </div>
 
-                <button type="button" id="btn-logout" class="btn-logout">
-                    <i class="fa-solid fa-right-from-bracket"></i> Cerrar sesión
-                </button>
+               <div class="profile-actions">
+    <button type="button" id="btn-logout" class="btn-logout">
+        <i class="fa-solid fa-right-from-bracket"></i> Cerrar sesión
+    </button>
+                    <button type="button" id="btn-delete-account" class="btn-logout">
+                            <i class="fa-solid fa-user-slash"></i> Eliminar cuenta
+                    </button>
+                </div>
             </div>
 
             <!--sección principal-->
@@ -159,6 +164,32 @@
             </form>
         </div>
     </div>
+
+    <div id="delete-modal" class="modal-overlay">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-triangle-exclamation"></i> Eliminar cuenta</h3>
+            <button type="button" id="btn-close-delete-modal" class="btn-close-modal" title="cerrar">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <form id="delete-account-form" class="modal-form">
+            <p class="delete-warning">
+                Tu cuenta se desactivará y ya no podrás iniciar sesión. Tus tarjetas guardadas se
+                eliminarán. Esta acción no se puede deshacer desde la página.
+            </p>
+            <div class="form-group">
+                <label for="delete-password">Confirma tu contraseña</label>
+                <input type="password" id="delete-password" required>
+            </div>
+            <p id="delete-error" class="form-error" style="display:none;"></p>
+            <div class="modal-actions">
+                <button type="button" id="btn-cancel-delete" class="btn-secondary">Cancelar</button>
+                <button type="submit" class="btn-danger-modal">Eliminar definitivamente</button>
+            </div>
+        </form>
+    </div>
+</div>
 
     <script src="../js/navegacionscript.js"></script>
     <script src="../js/cuentascript.js"></script>

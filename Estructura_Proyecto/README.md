@@ -118,3 +118,10 @@ hayan nombres de categoriaa iguales
 ALTER TABLE categoriaeventos
 ADD CONSTRAINT uq_nombre_categoria UNIQUE (Nombre);
 ```
+
+Para poder eliminar un usuario se debe ejecutar esta DDL primero, sino, no funciona
+```sql
+USE Proyecto_basedeDatos;
+
+ALTER TABLE Usuario ADD COLUMN Activo TINYINT(1) NOT NULL DEFAULT 1;
+```

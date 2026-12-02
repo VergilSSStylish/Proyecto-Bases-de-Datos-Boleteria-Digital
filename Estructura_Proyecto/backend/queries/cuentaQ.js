@@ -63,12 +63,74 @@ const eliminarTarjeta = async (idTarjeta, idUsuario) => {
     return resultado.affectedRows;
 };
 
+
+// AQUI VAN TODAS LAS CONSULTAS COMO DELETE PARA INAVALITAR UN USUARIO
+//ASI COMO ME SALE EL PERFIL DE IG DE ELLA, "User not found"
+
+const obtenerDatosEliminacion = async (idUsuario) => {
+    const [resultado] = await conexion.query(
+        `SELECT u.PasswordEncriptado, tu.Nombre AS Rol
+         FROM Usuario u
+         INNER JOIN TipoUsuario tu ON tu.IDTipoUsuario = u.IDTipoUsuario
+         WHERE u.IDUsuario = ? AND u.Activo = 1`,
+        [idUsuario]
+    );
+    return resultado[0] || null;
+};
+
+// Boletos de eventos futuros con orden pendiente o pagada y sin devolución procesada 
+//PORQUE NO PUEDE CANCELAR UNA CUENTA SI YA TIENE PAGOS FUTUROS
+const contarBoletosFuturos = async (idUsuario) => {
+    const [resultado] = await conexion.query(
+        `SELECT COUNT(*) AS Total
+         FROM Orden o
+         INNER JOIN EstadoOrden eo ON eo.IDEstadoOrden = o.IDEstadoOrden
+         INNER JOIN DetalleOrden dt ON dt.IDOrden = o.IDOrden
+         INNER JOIN Boletos b ON b.IDBoleto = dt.IDBoleto
+         INNER JOIN Evento e ON e.IDEvento = b.IDEvento
+         WHERE o.IDUsuario = ?
+           AND eo.Nombre IN ('Pendiente', 'Pagado')
+           AND e.Fecha >= CURDATE()
+           AND NOT EXISTS (
+               SELECT 1 FROM Devoluciones dv
+               WHERE dv.IDDetalleOrden = dt.IDDetalleOrden AND dv.Estado = 1
+           )`,
+        [idUsuario]
+    );
+    return resultado[0].Total;
+};
+
+// Borra las tarjetas sin pagos y desactiva la cuenta, en una transacción
+const desactivarCuenta = async (idUsuario) => {
+    const cx = await conexion.getConnection();
+    try {
+        await cx.beginTransaction();
+        await cx.query(
+            `DELETE FROM Tarjeta
+             WHERE IDUsuario = ?
+               AND IDTarjeta NOT IN (
+                   SELECT IDTarjeta FROM DetallePago WHERE IDTarjeta IS NOT NULL
+               )`,
+            [idUsuario]
+        );
+        await cx.query('UPDATE Usuario SET Activo = 0 WHERE IDUsuario = ?', [idUsuario]);
+        await cx.commit();
+    } catch (error) {
+        await cx.rollback();
+        throw error;
+    } finally {
+        cx.release();
+    }
+};
 module.exports = {
     obtenerPerfil,
     obtenerTarjetas,
     obtenerIdTipoTarjeta,
     agregarTarjeta,
-    eliminarTarjeta
+    eliminarTarjeta,
+    obtenerDatosEliminacion,
+    contarBoletosFuturos,
+    desactivarCuenta
 };
 
 
