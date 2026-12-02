@@ -140,6 +140,19 @@ async function crearEventoAdmin(evento) {
 
         elementosEventos.formularioEvento.reset();
 
+        const modalCrearEl = document.getElementById('modalCrearEvento');
+        const modalCrear = bootstrap.Modal.getInstance(modalCrearEl);
+        if (modalCrear) {
+            modalCrear.hide();
+        }
+
+        await cargarEventosAdmin();
+
+        // Abrir inmediatamente la configuración de zonas y precios para el evento recién creado
+        if (resultado.idEvento && typeof window.gestionarEntradas === 'function') {
+            await window.gestionarEntradas(resultado.idEvento);
+        }
+
         await cargarEventosAdmin();
 
     } catch (error) {
