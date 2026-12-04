@@ -534,6 +534,10 @@ document.addEventListener('DOMContentLoaded', function() {
     cargarEventosAdmin();
     cargarCategoriasEvento();
     cargarRecintosEvento();
+    const modalCrearEvento = document.getElementById('modalCrearEvento');
+    if (modalCrearEvento) {
+        modalCrearEvento.addEventListener('show.bs.modal', cargarCategoriasEvento);
+    }
     if (elementosEventos.buscarEvento) {
         elementosEventos.buscarEvento.addEventListener(
             'input',
