@@ -34,6 +34,17 @@ async function obtenerCategoriaPorId(idCategoria) {
     return resultado[0] || null;
 }
 
+async function obtenerCategoriaPorNombre(nombre) {
+    const [resultado] = await conexion.query(`
+        SELECT IDCategoriaEventos, Nombre
+        FROM CategoriaEventos
+        WHERE LOWER(TRIM(Nombre)) = LOWER(TRIM(?))
+        LIMIT 1
+    `, [nombre]);
+
+    return resultado[0] || null;
+}
+
 async function crearCategoria(nombre, descripcion) {
     const [resultado] = await conexion.query(`
         INSERT INTO CategoriaEventos (Nombre, Descripcion)
@@ -87,6 +98,7 @@ async function eliminarCategoria(idCategoria) {
 module.exports = {
     obtenerTodasLasCategorias,
     obtenerCategoriaPorId,
+    obtenerCategoriaPorNombre,
     crearCategoria,
     actualizarCategoria,
     eliminarCategoria

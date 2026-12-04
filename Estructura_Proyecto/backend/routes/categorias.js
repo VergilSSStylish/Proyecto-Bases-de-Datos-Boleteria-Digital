@@ -98,9 +98,21 @@ router.post('/', verificarToken, verificarAdministrador, async (req, res) => {
                 mensaje: 'El nombre de la categoría es obligatorio.'
             });
         }
+        //para que no se creen categorias con el mismo nombre, se verifica si ya existe una categoría con ese nombre
+        const nombreLimpio = nombre.trim();
+        const categoriaExistente = await categoriasQ.obtenerCategoriaPorNombre(
+            nombreLimpio
+        );
+
+        if (categoriaExistente) {
+            return res.status(409).json({
+                exitoso: false,
+                mensaje: 'Ya existe una categoría con ese nombre.'
+            });
+        }
 
         const idCategoria = await categoriasQ.crearCategoria(
-            nombre.trim(),
+            nombreLimpio,
             descripcion?.trim() || null
         );
 

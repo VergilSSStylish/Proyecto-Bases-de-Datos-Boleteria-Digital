@@ -34,7 +34,69 @@ guardarEntradas: document.getElementById('guardar-entradas'),
 let idEventoEditar = null;
 let idEventoEliminar = null;
 let eventosAdmin = [];
+const claveBorradorCrearEvento = 'borradorCrearEventoAdmin';
 
+function guardarBorradorCrearEvento() {
+    const valores = {};
+
+    Array.from(elementosEventos.formularioEvento.elements).forEach(control => {
+        if (!control.id || control.type === 'file' || control.name === 'categorias') {
+            return;
+        }
+
+        valores[control.id] = control.type === 'checkbox'
+            ? control.checked
+            : control.value;
+    });
+
+    const categorias = Array.from(
+        elementosEventos.categoriasCrear.querySelectorAll(
+            'input[name="categorias"]:checked'
+        )
+    ).map(categoria => categoria.value);
+
+    sessionStorage.setItem(
+        claveBorradorCrearEvento,
+        JSON.stringify({ valores, categorias })
+    );
+}
+
+function restaurarBorradorCrearEvento() {
+    const borradorGuardado = sessionStorage.getItem(claveBorradorCrearEvento);
+
+    if (!borradorGuardado) {
+        return;
+    }
+
+    try {
+        const borrador = JSON.parse(borradorGuardado);
+
+        Object.entries(borrador.valores).forEach(([id, valor]) => {
+            const control = document.getElementById(id);
+
+            if (!control || !elementosEventos.formularioEvento.contains(control)) {
+                return;
+            }
+
+            if (control.type === 'checkbox') {
+                control.checked = Boolean(valor);
+            } else if (control.type !== 'file') {
+                control.value = valor;
+            }
+        });
+
+        const categoriasSeleccionadas = new Set(borrador.categorias);
+
+        elementosEventos.categoriasCrear
+            .querySelectorAll('input[name="categorias"]')
+            .forEach(categoria => {
+                categoria.checked = categoriasSeleccionadas.has(categoria.value);
+            });
+    } catch (error) {
+        console.error('No se pudo restaurar el borrador del evento:', error);
+        sessionStorage.removeItem(claveBorradorCrearEvento);
+    }
+}
 
 // Crear elementosEventos del DOM
 function crearElemento(etiqueta, clase, texto) {
@@ -146,6 +208,7 @@ async function crearEventoAdmin(evento) {
         alert(resultado.mensaje || 'Evento creado correctamente.');
 
         elementosEventos.formularioEvento.reset();
+        sessionStorage.removeItem(claveBorradorCrearEvento);
 
         const modalCrearEl = document.getElementById('modalCrearEvento');
         const modalCrear = bootstrap.Modal.getInstance(modalCrearEl);
@@ -532,11 +595,26 @@ async function eliminarEventoAdmin() {
 }
 document.addEventListener('DOMContentLoaded', function() {
     cargarEventosAdmin();
-    cargarCategoriasEvento();
-    cargarRecintosEvento();
+    Promise.all([
+        cargarCategoriasEvento(),
+        cargarRecintosEvento()
+    ]).then(restaurarBorradorCrearEvento);
+
+    elementosEventos.formularioEvento.addEventListener(
+        'input',
+        guardarBorradorCrearEvento
+    );
+    elementosEventos.formularioEvento.addEventListener(
+        'change',
+        guardarBorradorCrearEvento
+    );
+
     const modalCrearEvento = document.getElementById('modalCrearEvento');
     if (modalCrearEvento) {
-        modalCrearEvento.addEventListener('show.bs.modal', cargarCategoriasEvento);
+        modalCrearEvento.addEventListener('show.bs.modal', async () => {
+            await cargarCategoriasEvento();
+            restaurarBorradorCrearEvento();
+        });
     }
     if (elementosEventos.buscarEvento) {
         elementosEventos.buscarEvento.addEventListener(

@@ -52,12 +52,14 @@ function mostrarCatalogoZonas(zonas) {
             : 'Inactivo';
 
         const celdaAcciones = document.createElement('td');
+        celdaAcciones.className = 'recinto-actions';
 
         const botonEditar = document.createElement('button');
         botonEditar.type = 'button';
-        botonEditar.className = 'btn btn-sm btn-info';
-        botonEditar.innerHTML = '<i class="fas fa-edit"></i>';
+        botonEditar.className = 'btn btn-outline-primary btn-sm';
+        botonEditar.innerHTML = '<i class="fa-solid fa-pen"></i>';
         botonEditar.title = 'Editar';
+        botonEditar.setAttribute('aria-label', 'Editar zona');
 
         botonEditar.addEventListener('click', () => {
             idZonaSeleccionada = Number(zona.IDZonasRecinto);
@@ -73,34 +75,38 @@ function mostrarCatalogoZonas(zonas) {
         });
 
         const botonDesactivar = document.createElement('button');
-botonDesactivar.type = 'button';
-botonDesactivar.className = 'btn btn-secondary btn-sm me-2';
+        botonDesactivar.type = 'button';
+        const zonaActiva = Number(zona.Estado) === 1;
+        botonDesactivar.className = zonaActiva
+            ? 'btn btn-outline-danger btn-sm'
+            : 'btn btn-outline-success btn-sm';
+        botonDesactivar.innerHTML = zonaActiva
+            ? '<i class="fa-solid fa-ban"></i>'
+            : '<i class="fa-solid fa-check"></i>';
+        botonDesactivar.title = zonaActiva ? 'Desactivar' : 'Activar';
+        botonDesactivar.setAttribute(
+            'aria-label',
+            zonaActiva ? 'Desactivar zona' : 'Activar zona'
+        );
 
-const zonaActiva = Number(zona.Estado) === 1;
+        botonDesactivar.addEventListener('click', () => {
+            idZonaSeleccionada = Number(zona.IDZonasRecinto);
 
-botonDesactivar.innerHTML = zonaActiva
-    ? '<i class="fas fa-ban"></i>'
-    : '<i class="fas fa-check"></i>';
-
-botonDesactivar.title = zonaActiva ? 'Desactivar' : 'Activar';
-
-botonDesactivar.addEventListener('click', () => {
-    idZonaSeleccionada = Number(zona.IDZonasRecinto);
-
-    if (zonaActiva) {
-        bootstrap.Modal.getOrCreateInstance(
-            document.getElementById('modalDesactivarZona')
-        ).show();
-    } else {
-        activarZona(zona);
-    }
-});
+            if (zonaActiva) {
+                bootstrap.Modal.getOrCreateInstance(
+                    document.getElementById('modalDesactivarZona')
+                ).show();
+            } else {
+                activarZona(zona);
+            }
+        });
 
         const botonEliminar = document.createElement('button');
         botonEliminar.type = 'button';
-        botonEliminar.className = 'btn btn-danger btn-sm';
-        botonEliminar.innerHTML = '<i class="fas fa-trash"></i>';
+        botonEliminar.className = 'btn btn-outline-danger btn-sm';
+        botonEliminar.innerHTML = '<i class="fa-solid fa-trash"></i>';
         botonEliminar.title = 'Eliminar';
+        botonEliminar.setAttribute('aria-label', 'Eliminar zona');
 
         botonEliminar.addEventListener('click', () => {
             idZonaSeleccionada = Number(zona.IDZonasRecinto);

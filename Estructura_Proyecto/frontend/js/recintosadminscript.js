@@ -95,16 +95,20 @@ function filtrarRecintos() {
 
         const botonEditar = document.createElement('button');
         botonEditar.type = 'button';
-        botonEditar.className = 'btn btn-sm btn-warning';
-        botonEditar.textContent = 'Editar';
+        botonEditar.className = 'btn btn-outline-primary btn-sm';
+        botonEditar.title = 'Editar recinto';
+        botonEditar.setAttribute('aria-label', 'Editar recinto');
+        botonEditar.innerHTML = '<i class="fa-solid fa-pen"></i>';
         botonEditar.addEventListener('click', () => {
             abrirEditarRecinto(recinto.IDRecinto);
         });
 
         const botonZonas = document.createElement('button');
         botonZonas.type = 'button';
-        botonZonas.className = 'btn btn-sm btn-info';
-        botonZonas.textContent = 'Gestionar zonas';
+        botonZonas.className = 'btn btn-outline-warning btn-sm';
+        botonZonas.title = 'Gestionar zonas';
+        botonZonas.setAttribute('aria-label', 'Gestionar zonas');
+        botonZonas.innerHTML = '<i class="fa-solid fa-layer-group"></i> Gestionar Zonas';
         botonZonas.addEventListener('click', () => {
             gestionarZonas(recinto.IDRecinto);
         });
