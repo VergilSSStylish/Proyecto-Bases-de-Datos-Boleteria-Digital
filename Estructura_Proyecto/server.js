@@ -22,6 +22,7 @@ const taquillaRoutes = require('./backend/routes/taquilla.js');
 const facturasRoutes = require('./backend/routes/facturas.js');
 const zonasRoutes = require('./backend/routes/zonas');
 const devolucionesRoutes = require('./backend/routes/devoluciones.js');
+const descuentosRoutes = require('./backend/routes/descuentos.js');
 
 app.use(cors({
     origin: [
@@ -55,6 +56,7 @@ app.use('/api/facturas', facturasRoutes);
 app.use('/api/administrador/cuenta', configAdminRouter);
 app.use('/api/zonas', zonasRoutes);
 app.use('/api/devoluciones/', devolucionesRoutes);
+app.use('/api/descuentos', descuentosRoutes);
 
 const PORT = 3000;
 

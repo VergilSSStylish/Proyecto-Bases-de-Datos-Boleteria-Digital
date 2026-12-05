@@ -67,6 +67,50 @@ const generarCodigoBoleto = (idEvento) => {
     return `${prefijo}-${aleatorio}`.slice(0, 20);
 };
 
+//filtra los descuentos a los que el usuario es elegible según la fechaNac
+const obtenerDescuentosElegibles = async (conn, idUsuario) => {
+    const[usuarios] = await conn.query(
+        `SELECT 
+            FechaNac, 
+            TIMESTAMPDIFF(YEAR, FechaNac, CURDATE()) AS Edad
+        FROM Usuario
+        WHERE IDUsuario = ?`,
+        [idUsuario]
+    );
+
+    const usuario = usuarios[0];
+    const edad = usuario && usuario.fechaNac !== null
+        ? Number(usuario.Edad)
+        : null;
+
+    const [descuentos] = await conn.query(
+        `SELECT IDTipoDescuento, Nombre, Descuento
+        FROM TipoDescuento
+        ORDER BY IDTipoDescuento ASC`
+    );
+
+    return descuentos.filter((desc) => {
+        const nombre = String(desc.Nombre || '').toLowerCase();
+
+        //"sin descuento" siempre disponible
+        if (Number(desc.IDTipoDescuento) === 1 || nombre.includes('sin descuento')) {
+            return true;
+        }
+
+        //tercera Edad: de 60 a 79 años
+        if (nombre.includes('tercera edad')) {
+            return edad !== null && edad >= 60 && edad <= 79;
+        }
+
+        //cuarta Edad: de 80 años ++
+        if (nombre.includes('cuarta edad')) {
+            return edad !== null && edad >= 80;
+        }
+
+        return false;
+    });
+};
+
 //reserva boletos desde la selección de entradas.html
 const reservarEntradas = async (idUsuario, idEvento, items) => {
     const conn = await conexion.getConnection();
@@ -191,11 +235,7 @@ const obtenerCarritoUsuario = async (idUsuario) => {//hacer vista pmuy larga
         ORDER BY e.Fecha ASC, ezp.Precio DESC
     `, [idUsuario]);
 
-    const [descuentos] = await conexion.query(`
-        SELECT IDTipoDescuento, Nombre, Descuento
-        FROM TipoDescuento
-        ORDER BY IDTipoDescuento ASC
-    `);
+    const descuentos = await obtenerDescuentosElegibles(conexion, idUsuario);
 
     const segundosRestantes = items.length > 0
         ? Math.min(...items.map(i => Number(i.SegundosRestantes)))
@@ -284,13 +324,20 @@ const confirmarCompra = async (idUsuario, idTipoDescuento, idTarjeta) => {
             throw new Error('Reserva Expirada o carrito vacío');
         }
 
-        // Validar descuento
-        const [descRows] = await conn.query(
-            `SELECT IDTipoDescuento, Descuento FROM TipoDescuento WHERE IDTipoDescuento = ?`,
-            [idTipoDescuento || 1]
+        //revalidar que el usuario cuimpla los requisitos del descuento
+        const idSolicitado = Number(idTipoDescuento || 1);
+        const descuentosValidos = await obtenerDescuentosElegibles(conn, idUsuario);
+        const tipoDesc = descuentosValidos.find(
+            d => Number(d.IDTipoDescuento) === idSolicitado
         );
-        const tipoDesc = descRows.length > 0 ? descRows[0] : { IDTipoDescuento: 1, Descuento: 0 };
+
+        if (!tipoDesc) {
+            throw new Error('No cumples con los requisitos de edad para el descuento seleccionado.');
+        }
+
         const porcentajeDesc = Number(tipoDesc.Descuento) / 100;
+        const esDescuentoTitular = Number(tipoDesc.IDTipoDescuento) !== 1 && porcentajeDesc > 0;
+        let descuentoTitularAplicado = false;
 
         //validar tarjeta
         let tarjetaValidaId = null;
@@ -316,7 +363,7 @@ const confirmarCompra = async (idUsuario, idTipoDescuento, idTarjeta) => {
         `, [idUsuario, idCarrito]);
         const idOrden = resOrden.insertId;
 
-        //Insertar el detalle y calcular el ISV despues del descuento por boleto
+        //insertar el detalle y calcular el ISV despues del descuento por boleto
         const importesFactura = {
             subtotal: 0,
             descuento: 0,

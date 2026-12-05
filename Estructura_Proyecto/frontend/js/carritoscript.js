@@ -47,7 +47,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     await Promise.all([cargarCarrito(), cargarMetodosPago()]);
 });
 
-//si el usuario viene de otra pantalla
+// Si el usuario viene de otra pantalla
 async function sincronizarCarritoPendiente() {
     const pendienteRaw = localStorage.getItem('carrito_pendiente');
     if (!pendienteRaw) return;
@@ -161,6 +161,27 @@ function renderizarDescuentos(descuentos) {
     }
 }
 
+function actualizarNotaDescuentoTitular(esDescuentoTitular, totalBoletos) {
+    if (!discountSelect || !discountSelect.parentElement) return;
+
+    let nota = document.getElementById('discount-titular-note');
+    if (!nota) {
+        nota = document.createElement('small');
+        nota.id = 'discount-titular-note';
+        nota.style.display = 'none';
+        nota.style.color = '#9ca3af';
+        nota.style.marginTop = '0.35rem';
+        discountSelect.insertAdjacentElement('afterend', nota);
+    }
+
+    if (esDescuentoTitular && totalBoletos > 1) {
+        nota.textContent = 'El descuento de adulto mayor aplica únicamente a 1 entrada (titular).';
+        nota.style.display = 'block';
+    } else {
+        nota.style.display = 'none';
+    }
+}
+
 function renderizarItems(items) {
     cartItemsList.replaceChildren();
 
@@ -235,9 +256,14 @@ async function eliminarItem(idZonaPrecio) {
 
 function recalcularTotales() {
     subtotalActual = itemsActuales.reduce((acc, item) => acc + Number(item.Subtotal), 0);
+    const totalBoletos = itemsActuales.reduce((acc, item) => acc + Number(item.Cantidad), 0);
 
     const opcionSeleccionada = discountSelect.options[discountSelect.selectedIndex];
+    const idTipoDescuento = Number(discountSelect.value || 1);
     const porcentaje = opcionSeleccionada ? Number(opcionSeleccionada.dataset.percent || 0) : 0;
+    const esDescuentoTitular = idTipoDescuento !== 1 && porcentaje > 0;
+
+    actualizarNotaDescuentoTitular(esDescuentoTitular, totalBoletos);
 
     const calculos = itemsActuales.reduce((acc, item) => {
         if (acc.errorFiscal) return acc;
@@ -262,7 +288,15 @@ function recalcularTotales() {
         }
 
         for (let i = 0; i < cantidad; i++) {
-            const descuentoBoleto = Number((precioUnitario * porcentaje).toFixed(2));
+            const aplicarEnEsteBoleto = esDescuentoTitular && !acc.descuentoTitularAplicado;
+            const descuentoBoleto = aplicarEnEsteBoleto
+                ? Number((precioUnitario * porcentaje).toFixed(2))
+                : 0;
+
+            if (aplicarEnEsteBoleto) {
+                acc.descuentoTitularAplicado = true;
+            }
+
             const baseBoleto = Number((precioUnitario - descuentoBoleto).toFixed(2));
 
             acc.descuento += descuentoBoleto;
@@ -273,7 +307,12 @@ function recalcularTotales() {
         }
 
         return acc;
-    }, { descuento: 0, subtotalGravado15: 0, errorFiscal: '' });
+    }, {
+        descuento: 0,
+        subtotalGravado15: 0,
+        descuentoTitularAplicado: false,
+        errorFiscal: ''
+    });
 
     const descuento = Number(calculos.descuento.toFixed(2));
     const subtotalGravado15 = Number(calculos.subtotalGravado15.toFixed(2));
