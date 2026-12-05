@@ -120,9 +120,10 @@ const registrarVenta = async (idUsuario, v) => {
             `, [c.dni, c.nombre, c.telefono || null, c.correo]);
 
         const [carrito] = await conn.query(`INSERT INTO Carrito (IDUsuario) VALUES (?)`, [idUsuario]);
+        const datosOrden = [idUsuario, carrito.insertId, comprador.insertId, v.idSucursal];
         const [orden] = await conn.query(
             `INSERT INTO Orden (IDUsuario, IDEstadoOrden, IDCarrito, IDComprador, IDSucursal) VALUES (?, 2, ?, ?, ?)`,
-+            [idUsuario, carrito.insertId, comprador.insertId, v.idSucursal]);
+            datosOrden);
         const idOrden = orden.insertId;
 
         const [[desc]] = await conn.query(`SELECT Descuento FROM TipoDescuento WHERE IDTipoDescuento = ?`,

@@ -14,12 +14,10 @@
         <link rel="stylesheet" href="/vendor/intl-tel-input/css/intlTelInput.css">
 </head>
 <body>
-    <!-----barra de navegación del personal (igual que la puerta)------>
     <nav class="navbar py-3 shadow" id="main-navbar">
         <div class="container px-4">
             <img src="../assets/logoblanco.png" alt="logo" id="img-logo">
             <div class="nav-acciones">
-                <!--solo se muestra al Administrador, para volver a su panel-->
                 <a href="dashboard.html" id="link-panel" class="link-panel" hidden>
                     <i class="fa-solid fa-gauge"></i> Panel
                 </a>
@@ -51,7 +49,6 @@
                     <label>Descuento<select id="descuento-select" class="evento-select"></select></label>
                 </div>
 
-                <!--acompañantes: solo si el evento los permite-->
                 <div id="bloque-acompanantes" hidden>
                     <h3 class="subtitulo">Acompañantes <span id="max-acompanantes" class="aviso"></span></h3>
                     <div id="lista-acompanantes"></div>
@@ -101,7 +98,6 @@
         </div>
     </section>
 
-    <!--boletos impresos: es lo único que sale al imprimir-->
     <section id="impresion" class="impresion"></section>
 
     <script src="/vendor/intl-tel-input/js/intlTelInput.min.js"></script>

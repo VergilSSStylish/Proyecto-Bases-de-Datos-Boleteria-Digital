@@ -16,7 +16,6 @@
 
 <body>
 
-    <!-- barra de navegacion del admin -->
     <header class="header">
         <nav class="admin-navbar">
             <a href="dashboard.html">
@@ -48,7 +47,6 @@
     <main class="admin-container">
         <h2 class="section-title">Gestión de sucursales</h2>
 
-        <!-- lista de sucursales -->
         <section class="admin-card">
             <div class="card-header-admin">
                 <h3 class="card-title">Sucursales registradas</h3>
@@ -102,7 +100,6 @@
             </div>
         </section>
 
-        <!-- reporte de ventas por sucursal -->
         <section class="admin-card mt-4">
             <div class="card-header-admin">
                 <h3 class="card-title">Ventas por sucursal</h3>
@@ -136,7 +133,6 @@
         </section>
     </main>
 
-    <!-- modal para crear o editar una sucursal -->
     <div class="modal fade" id="modalSucursal" tabindex="-1">
         <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content admin-modal">
@@ -197,7 +193,6 @@
                             <input type="text" class="form-control" id="suc-referencia" maxlength="100" required>
                         </div>
 
-                        <!-- datos SAR: solo al crear; luego se cambian con "Nuevo CAI" -->
                         <div id="bloque-sar">
                             <hr>
                             <h6 class="mb-3">Facturación SAR de la sucursal</h6>
@@ -216,7 +211,6 @@
         </div>
     </div>
 
-    <!-- modal para registrar un nuevo CAI -->
     <div class="modal fade" id="modalCAI" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content admin-modal">
@@ -239,7 +233,6 @@
         </div>
     </div>
 
-    <!-- modal para asignar taquilleros -->
     <div class="modal fade" id="modalTaquilleros" tabindex="-1">
         <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content admin-modal">
@@ -266,7 +259,6 @@
         </div>
     </div>
 
-    <!-- confirmacion para activar o desactivar -->
     <div class="modal fade" id="modalEstado" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content admin-modal">

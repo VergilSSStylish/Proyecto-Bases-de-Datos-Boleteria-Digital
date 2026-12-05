@@ -271,13 +271,13 @@ document.addEventListener("DOMContentLoaded", () => {
             const datos = crear("div", "fila-datos");
             datos.append(crear("strong", "", `${venta.Hora.slice(0, 5)} · ${venta.Nombre}`),
                 crear("span", "fila-codigo", `${venta.NumeroFactura} · ${lempiras(venta.Total)}`));
-            const boton = crear("button", "btn-canjear", "Reimprimir");
+            const boton = crear("button", "btn-canjear", "Boletos");
             boton.type = "button";
             boton.addEventListener("click", async () => {
                 const r = await api(`/ventas/${venta.IDOrden}/boletos`);
                 if (r.exitoso) imprimir(r.boletos);
             });
-            const enlaceFactura = crear("a", "btn-canjear", "Ver factura");
+            const enlaceFactura = crear("a", "btn-canjear", "Imprimir factura");
             enlaceFactura.href = `factura.html?idFactura=${encodeURIComponent(venta.IDFactura)}&taquilla=1`;
             enlaceFactura.target = "_blank";
             enlaceFactura.rel = "noopener";
