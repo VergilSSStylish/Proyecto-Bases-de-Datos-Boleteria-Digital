@@ -9,7 +9,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Stack+Sans+Text:wght@200..700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/vendor/intl-tel-input/css/intlTelInput.css">
     <link rel="stylesheet" href="../css/configuracionadmin.css">
+    <link rel="stylesheet" href="../css/telefono.css">
 </head>
 <body>
     <!--los botones para navegar-->
@@ -94,7 +96,7 @@
                         </div>
                         <div class="col-12">
                             <label for="input-telefono" class="form-label">Teléfono</label>
-                            <input type="text" class="form-control custom-input" id="input-telefono" required>
+                            <input type="tel" class="form-control custom-input" id="input-telefono" inputmode="tel" autocomplete="tel" required>
                         </div>
                     </div>
 
@@ -142,6 +144,11 @@
     
 
 
-<script src="../js/configuracionadminscript.js"></script>
-<script src="../js/protegeradmin.js"></script>
+    <script src="/vendor/intl-tel-input/js/intlTelInput.min.js"></script>
+    <script src="../js/telefono.js"></script>
+    <script src="../js/configuracionadminscript.js"></script>
+    <script src="../js/protegeradmin.js"></script>
+
 </body>
+
+</html>

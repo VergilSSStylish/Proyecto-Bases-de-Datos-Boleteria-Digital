@@ -51,7 +51,7 @@ async function apiPut(ruta, body) {
 
         const data = await res.json();
 
-        if(res.status === 401) {
+        if (res.status === 401) {
             localStorage.removeItem('token');
             location.href = 'login.html';
             return {
@@ -78,9 +78,9 @@ async function apiPut(ruta, body) {
 
 function mostrarMensaje(id, texto, esError = false) {
     const el = document.getElementById(id);
-    if(!el) return;
+    if (!el) return;
     el.textContent = texto;
-    el.style.color = esError ? '#dc3545': '#198754'
+    el.style.color = esError ? '#dc3545' : '#198754'
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -127,7 +127,7 @@ document.addEventListener("DOMContentLoaded", () => {
         // Mostrar solamente los primeros 3 tickets
         console.log(tickets);
         tickets.slice(0, 3).forEach(ticket => {
-            
+
             const tarjeta = document.createElement('div');
             tarjeta.classList.add('payment-item');
 
@@ -160,7 +160,7 @@ document.addEventListener("DOMContentLoaded", () => {
     async function cargaHistorial() {
         const eventos = document.getElementById('history-events-list');
         const devoluciones = document.getElementById('history-refunds-list');
-        const resultado = await api ('/tickets/historial');
+        const resultado = await api('/tickets/historial');
         if (!resultado) {
             eventos.textContent = 'No se puede cargar el historial.';
             return;
@@ -171,8 +171,8 @@ document.addEventListener("DOMContentLoaded", () => {
             if (texto) e.textContent = texto;
             return e;
         };
-        
-        const fecha = (f) => new Date(f.length === 10 ? `${f}T00:00:00` : f.replace(' ', 'T')).toLocaleDateString('es-HN', { day: 'numeric', month: 'short', year: 'numeric'});
+
+        const fecha = (f) => new Date(f.length === 10 ? `${f}T00:00:00` : f.replace(' ', 'T')).toLocaleDateString('es-HN', { day: 'numeric', month: 'short', year: 'numeric' });
 
         const grupos = {};
         resultado.historial.forEach(b => (grupos[b.IDEvento] = grupos[b.IDEvento] || []).push(b));
@@ -207,11 +207,11 @@ document.addEventListener("DOMContentLoaded", () => {
             const detalle = crear('div', 'payment-details');
             const texto = crear('div', '');
             texto.append(crear('p', 'payment-title', `${d.Titulo} · ${d.NombreZona}`),
-                crear('span', 'payment-expiry',  
-                `Reembolso L ${Number(d.MontoReembolsado).toFixed(2)} · solicitada el ${fecha(d.FechaDevolucion)}`));
-                detalle.append(crear('i', 'fa-solid fa-rotate-left payment-icon'), texto);
-                fila.appendChild(detalle);
-                devoluciones.appendChild(fila);
+                crear('span', 'payment-expiry',
+                    `Reembolso L ${Number(d.MontoReembolsado).toFixed(2)} · solicitada el ${fecha(d.FechaDevolucion)}`));
+            detalle.append(crear('i', 'fa-solid fa-rotate-left payment-icon'), texto);
+            fila.appendChild(detalle);
+            devoluciones.appendChild(fila);
         });
     }
 
@@ -237,7 +237,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         e.target.value = value;
     });
-    
+
     // Tarjetas
     const iconos = { visa: 'fa-cc-visa', mastercard: 'fa-cc-mastercard' };
 
@@ -286,7 +286,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-     paymentForm.addEventListener("submit", async (e) => {
+    paymentForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         const datos = {
             titular: document.getElementById('card-holder').value,
@@ -311,7 +311,7 @@ document.addEventListener("DOMContentLoaded", () => {
         location.href = 'index.html';
     });
 
-     // TODO LA LOICA DE ELIMINAR LA CUENTA
+    // TODO LA LOICA DE ELIMINAR LA CUENTA
     const deleteModal = document.getElementById('delete-modal');
     const deleteForm = document.getElementById('delete-account-form');
     const deleteError = document.getElementById('delete-error');
@@ -361,19 +361,30 @@ document.addEventListener("DOMContentLoaded", () => {
             deleteError.style.display = '';
         }
     });
+
+    // inicializar el selector de telefono
+    const telefonoInput = document.getElementById('input-telefono');
+    const telefonoPerfil = inicializarTelefono(telefonoInput);
+
     //cargar datos actuales del perfil
     async function cargarPerfil() {
         const u = await api('/cuenta/perfil/');
         if (!u) return;
-    
+
         document.getElementById('profile-name').textContent = u.Nombre;
         document.getElementById('profile-email').textContent = u.Correo;
 
         document.getElementById('input-pnombre').value = u.PNombre || '';
         document.getElementById('input-papellido').value = u.PApellido || '';
         document.getElementById('input-correo').value = u.Correo || '';
-        document.getElementById('input-telefono').value = u.Telefono || '';
-    }   
+        await telefonoPerfil.promise;
+        const telefonoGuardado = u.Telefono || '';
+        telefonoPerfil.setNumber(
+            /^[0-9]{8}$/.test(telefonoGuardado)
+                ? '+504' + telefonoGuardado
+                : telefonoGuardado
+        );
+    }
 
     //guardar/submit cambios del perfil
     document.getElementById('form-datos-perfil').addEventListener('submit', async (e) => {
@@ -381,7 +392,20 @@ document.addEventListener("DOMContentLoaded", () => {
         const pNombre = document.getElementById('input-pnombre').value.trim();
         const pApellido = document.getElementById('input-papellido').value.trim();
         const correo = document.getElementById('input-correo').value.trim();
-        const telefono = document.getElementById('input-telefono').value.trim();
+        try {
+            await telefonoPerfil.promise;
+
+            if (!esTelefonoValido(telefonoPerfil)) {
+                mostrarMensaje('msg-perfil', 'Ingrese un número de teléfono válido para el país seleccionado', true);
+                telefonoInput.focus();
+                return;
+            }
+        } catch (error) {
+            mostrarMensaje('msg-perfil', 'No se pudo cargar la validación del teléfono', true);
+            return;
+        }
+
+        const telefono = obtenerTelefono(telefonoPerfil);
 
         const { ok, data } = await apiPut('/cuenta/perfil', {
             pNombre, pApellido, correo, telefono

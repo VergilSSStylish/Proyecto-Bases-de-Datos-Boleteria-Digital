@@ -36,6 +36,8 @@ app.use(cors({
 
 app.use(express.json());
 
+
+app.use('/vendor/intl-tel-input', express.static(path.join(__dirname, 'node_modules', 'intl-tel-input', 'dist')));
 app.use(express.static(path.join(__dirname, 'frontend')));
 app.use(express.static(path.join(__dirname, 'frontend', 'pantallas')));
 

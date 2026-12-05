@@ -74,6 +74,8 @@ formLogin.addEventListener("submit", async function (e) {
 const formRegister = document.getElementById("form-register");
 const passwordInput = document.getElementById("password");
 const confirmPasswordInput = document.getElementById("confirm-password");
+const telefonoInput = document.getElementById("telefono");
+const telefonoRegistro = inicializarTelefono(telefonoInput);
 
 function validarContrasenas() {
     const pass = passwordInput.value;
@@ -106,12 +108,25 @@ formRegister.addEventListener("submit", async function (e) {
         return;
     }
 
+    try {
+        await telefonoRegistro.promise;
+
+        if (!esTelefonoValido(telefonoRegistro)) {
+            alert("Ingrese un número de teléfono válido para el país seleccionado.");
+            telefonoInput.focus();
+            return;
+        }
+    } catch (error) {
+        alert("No se pudo cargar la validación del teléfono.");
+        return;
+    }
+
     const datos = {
         primerNombre: document.getElementById("pnombre").value,
         segundoNombre: document.getElementById("snombre").value,
         primerApellido: document.getElementById("papellido").value,
         segundoApellido: document.getElementById("sapellido").value,
-        telefono: document.getElementById("telefono").value,
+        telefono: obtenerTelefono(telefonoRegistro),
         correo: document.getElementById("correo").value,
         fechaNacimiento: document.getElementById("fechanac").value,
         genero: document.getElementById("genero").value,
@@ -140,6 +155,7 @@ formRegister.addEventListener("submit", async function (e) {
 
         alert(resultado.mensaje);
         formRegister.reset();
+        telefonoRegistro.setNumber("");
         confirmPasswordInput.classList.remove("is-valid", "is-invalid");
         mostrarLogin();
 

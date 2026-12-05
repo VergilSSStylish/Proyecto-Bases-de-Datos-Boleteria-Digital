@@ -4,6 +4,7 @@ const bcrypt = require('bcrypt');
 
 const verificarToken = require('../servicios/auth');
 const adminCuentaQueries = require('../queries/configadminQ');
+const validarTelefono = require('../utils/validarTelefono');
 
 router.get('/perfil', verificarToken, async (req, res) => {
     try {
@@ -32,9 +33,16 @@ router.put('/perfil', verificarToken, async (req, res) => {
     try {
         const {pNombre, pApellido, correo, telefono} = req.body;
 
-        if(!pNombre?.trim() || !pApellido?.trim() || !correo?.trim() || !telefono?.trim()) {
+        if (!pNombre?.trim() || !pApellido?.trim() || !correo?.trim() || !telefono) {
             return res.status(400).json({
                 mensaje: 'Todos los campos son obligatorios.'
+        });
+        }
+
+        const telefonoValidado = validarTelefono(telefono);
+        if (!telefonoValidado) {
+            return res.status(400).json({
+                mensaje: 'Ingrese un número de teléfono válido.'
             });
         }
 
@@ -50,7 +58,7 @@ router.put('/perfil', verificarToken, async (req, res) => {
             pNombre.trim(),
             pApellido.trim(),
             correo.trim(),
-            telefono.trim()
+            telefonoValidado
         );
 
         if (!actualizado) {
@@ -64,11 +72,17 @@ router.put('/perfil', verificarToken, async (req, res) => {
         });
 
     } catch (error) {
-        console.error('Error al actualizar el perfil: ', error);
-        res.status(500).json({
-            mensaje: 'Error interno al actualizar datos.'
+    if (error.code === 'ER_DUP_ENTRY') {
+        return res.status(409).json({
+            mensaje: 'El teléfono o correo ya está en uso por otra cuenta.'
         });
     }
+
+    console.error('Error al actualizar el perfil: ', error);
+    res.status(500).json({
+        mensaje: 'Error interno al actualizar datos.'
+    });
+}
 });
 
 router.put('/password', verificarToken, async (req, res) => {

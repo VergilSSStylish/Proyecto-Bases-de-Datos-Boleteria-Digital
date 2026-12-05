@@ -1,4 +1,6 @@
 const bcrypt = require('bcrypt');
+const validarTelefono = require('../utils/validarTelefono');
+
 const {
     obtenerUsuarioPorCorreo,
     insertarUsuario
@@ -13,22 +15,28 @@ const registrarUsuario = async (datos) => {
         !datos.correo ||
         !datos.fechaNacimiento ||
         !datos.contrasena
-    )
-    
-    {
+    ) {
         return {
             exitoso: false,
             mensaje: 'Complete todos los campos obligatorios.'
         };
     }
 
-    
-if (!validarFechaNacimiento(datos.fechaNacimiento)) {
-    return {
-        exitoso: false,
-        mensaje: 'La edad debe estar entre 16 y 109 años y la fecha de nacimiento debe ser válida.'
+    const telefonoValidado = validarTelefono(datos.telefono);
+
+    if (!telefonoValidado) {
+        return {
+            exitoso: false,
+            mensaje: 'Ingrese un número de teléfono válido.'
+        };
     }
-};
+
+    if (!validarFechaNacimiento(datos.fechaNacimiento)) {
+        return {
+            exitoso: false,
+            mensaje: 'La edad debe estar entre 16 y 109 años y la fecha de nacimiento debe ser válida.'
+        }
+    };
 
     // valida longitud de la contrasena
     if (datos.contrasena.length < 8) {
@@ -39,16 +47,17 @@ if (!validarFechaNacimiento(datos.fechaNacimiento)) {
     }
     const usuarioExistente = await obtenerUsuarioPorCorreo(datos.correo);//valida que el correo no este registrado
     if (usuarioExistente) {
-    return {
-        exitoso: false,
-        mensaje: 'Este correo ya está registrado.'
-    };
+        return {
+            exitoso: false,
+            mensaje: 'Este correo ya está registrado.'
+        };
     }
-     //para encripta la contraseña
+    //para encripta la contraseña
     const passwordEncriptado = await bcrypt.hash(datos.contrasena, 10);
-// Insertar el usuario
+    // Insertar el usuario
     const nuevoUsuario = {
         ...datos,
+        telefono: telefonoValidado,
         password: passwordEncriptado,
         IDTipoUsuario: 4
     };
@@ -87,7 +96,7 @@ function validarFechaNacimiento(fecha) {
         Number.isNaN(nacimiento.getTime()) ||
         nacimiento.getFullYear() !== anio ||
         nacimiento.getMonth() !== mes - 1 ||
-        nacimiento.getDate() !== dia ) {
+        nacimiento.getDate() !== dia) {
         return false;
     }
 
@@ -102,7 +111,7 @@ function validarFechaNacimiento(fecha) {
     const noHaCumplidoAnios =
         hoy.getMonth() < nacimiento.getMonth() ||
         (hoy.getMonth() === nacimiento.getMonth() &&
-         hoy.getDate() < nacimiento.getDate());
+            hoy.getDate() < nacimiento.getDate());
 
     if (noHaCumplidoAnios) {
         edad--;

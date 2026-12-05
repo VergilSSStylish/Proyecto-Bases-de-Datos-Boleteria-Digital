@@ -41,6 +41,9 @@ function mostrarMensaje(elementoId, texto, esError = false) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    const telefonoInput = document.getElementById('input-telefono');
+    const telefonoPerfil = inicializarTelefono(telefonoInput);
+
     async function cargarPerfil() {
         const { ok, data: u } = await api('/cuenta/perfil');
         if (!ok || !u) return;
@@ -52,7 +55,12 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('input-pnombre').value = u.PNombre || '';
         document.getElementById('input-papellido').value = u.PApellido || '';
         document.getElementById('input-correo').value = u.Correo || '';
-        document.getElementById('input-telefono').value = u.Telefono || '';
+        await telefonoPerfil.promise;
+
+        const telefonoGuardado = u.Telefono || '';
+        telefonoPerfil.setNumber(
+            /^[0-9]{8}$/.test(telefonoGuardado)
+                ? '+504' + telefonoGuardado : telefonoGuardado);
     }
 
     // Guardar los cambios del perfil
@@ -61,7 +69,18 @@ document.addEventListener('DOMContentLoaded', () => {
         const pNombre = document.getElementById('input-pnombre').value.trim();
         const pApellido = document.getElementById('input-papellido').value.trim();
         const correo = document.getElementById('input-correo').value.trim();
-        const telefono = document.getElementById('input-telefono').value.trim();
+        try {
+            await telefonoPerfil.promise;
+            if (!esTelefonoValido(telefonoPerfil)) {
+                mostrarMensaje('msg-perfil', 'Ingrese un número de teléfono válido para el país seleccionado.', true);
+                telefonoInput.focus();
+                return;
+            }
+        } catch (error) {
+            mostrarMensaje('msg-perfil', 'No se pudo cargar la validación del teléfono.', true);
+            return;
+        }
+        const telefono = obtenerTelefono(telefonoPerfil);
 
         const { ok, data } = await api('/cuenta/perfil', {
             method: 'PUT',

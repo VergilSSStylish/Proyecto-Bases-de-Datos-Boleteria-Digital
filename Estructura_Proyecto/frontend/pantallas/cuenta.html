@@ -1,16 +1,21 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CityBox | Mi cuenta</title>
     <script src="https://kit.fontawesome.com/21d7f36c31.js" crossorigin="anonymous"></script>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Stack+Sans+Text:wght@200..700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/vendor/intl-tel-input/css/intlTelInput.css">
     <link rel="stylesheet" href="../css/cuenta.css">
-</head>
+    <link rel="stylesheet" href="../css/telefono.css">
+    </head>
+
 <body>
 
     <!-----barra de navegación------>
@@ -19,11 +24,13 @@
             <div onclick="location.href='../index.html'" style="cursor: pointer;">
                 <img src="../assets/logoblanco.png" alt="logo" id="img-logo">
             </div>
-            <button class="navbar-toggler border-0" type="button" data-bs-toggle="offcanvas" data-bs-target="#top-navbar" aria-controls="top-navbar">
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="offcanvas"
+                data-bs-target="#top-navbar" aria-controls="top-navbar">
                 <i class="fa-solid fa-bars" style="font-size: larger; color: white;"></i>
             </button>
             <div class="offcanvas offcanvas-end" tabindex="-1" id="top-navbar" aria-labelledby="top-navbarLabel">
-                <button class="navbar-toggler border-0" type="button" data-bs-toggle="offcanvas" data-bs-target="#top-navbar" aria-controls="top-navbar">
+                <button class="navbar-toggler border-0" type="button" data-bs-toggle="offcanvas"
+                    data-bs-target="#top-navbar" aria-controls="top-navbar">
                     <div class="d-flex justify-content-between p-3 align-items-center">
                         <img src="../assets/logoblanco.png" alt="logo" id="img-logo-mobile">
                         <i class="fa-regular fa-circle-xmark" style="font-size: larger; color: white;"></i>
@@ -38,7 +45,7 @@
                     </li>
                     <li class="nav-item px-3 px-lg-2 py-1 py-lg-4">
                         <div>
-                            <a class="nav-links"  href="cuenta.html" id="link-cuenta">Mi cuenta</a>
+                            <a class="nav-links" href="cuenta.html" id="link-cuenta">Mi cuenta</a>
                         </div>
                     </li>
                 </ul>
@@ -62,12 +69,12 @@
                     </div>
                 </div>
 
-               <div class="profile-actions">
-    <button type="button" id="btn-logout" class="btn-logout">
-        <i class="fa-solid fa-right-from-bracket"></i> Cerrar sesión
-    </button>
+                <div class="profile-actions">
+                    <button type="button" id="btn-logout" class="btn-logout">
+                        <i class="fa-solid fa-right-from-bracket"></i> Cerrar sesión
+                    </button>
                     <button type="button" id="btn-delete-account" class="btn-logout">
-                            <i class="fa-solid fa-user-slash"></i> Eliminar cuenta
+                        <i class="fa-solid fa-user-slash"></i> Eliminar cuenta
                     </button>
                 </div>
             </div>
@@ -92,18 +99,18 @@
                 <!--tickets ya comprados por el usuario, de tabla orden/usuarios, redirige a otra pantalla tickets-->
                 <div class="profile-card">
                     <div class="card-header">
-                         <h2><i class="fa-solid fa-ticket"></i> Mis tickets comprados</h2>
+                        <h2><i class="fa-solid fa-ticket"></i> Mis tickets comprados</h2>
                         <a href="tickets.html" class="btn-history">Ver todos</a>
                     </div>
 
-                 <!--aquí se mostrarán los últimos tickets -->
+                    <!--aquí se mostrarán los últimos tickets -->
                     <div id="preview-tickets-list" class="items-list">
                         <p>Cargando tickets...</p>
                     </div>
                 </div>
 
                 <div class="profile-card profile-card-wide">
-                    <div class="card-header"> 
+                    <div class="card-header">
                         <h2><i class="fa-solid fa-clock-rotate-left "></i> Historial de eventos </h2>
                     </div>
                     <div id="history-events-list" class="items-list">
@@ -116,7 +123,7 @@
                 <div class="profile-card">
                     <div class="card-header">
                         <h2><i class="fa-solid fa-user-pen"></i>
-                        Datos Personales
+                            Datos Personales
                         </h2>
                     </div>
                     <form id="form-datos-perfil" class="modal-form">
@@ -137,7 +144,7 @@
                             </div>
                             <div class="form-group">
                                 <label for="input-telefono">Teléfono</label>
-                                <input type="text" id="input-telefono" required>
+                                <input type="tel" id="input-telefono" inputmode="tel" autocomplete="tel" required>
                             </div>
                         </div>
 
@@ -164,7 +171,8 @@
                         <div class="form-row-2">
                             <div class="form-group">
                                 <label for="pass-nueva">Nueva contraseña</label>
-                                <input type="password" id="pass-nueva" minlength="8" placeholder="Mínimo 8 caracteres" required>
+                                <input type="password" id="pass-nueva" minlength="8" placeholder="Mínimo 8 caracteres"
+                                    required>
                             </div>
                             <div class="form-group">
                                 <label for="pass-confirmar">Confirmar contraseña</label>
@@ -228,33 +236,38 @@
     </div>
 
     <div id="delete-modal" class="modal-overlay">
-    <div class="modal-box">
-        <div class="modal-header">
-            <h3><i class="fa-solid fa-triangle-exclamation"></i> Eliminar cuenta</h3>
-            <button type="button" id="btn-close-delete-modal" class="btn-close-modal" title="cerrar">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-triangle-exclamation"></i> Eliminar cuenta</h3>
+                <button type="button" id="btn-close-delete-modal" class="btn-close-modal" title="cerrar">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="delete-account-form" class="modal-form">
+                <p class="delete-warning">
+                    Tu cuenta se desactivará y ya no podrás iniciar sesión. Tus tarjetas guardadas se
+                    eliminarán. Esta acción no se puede deshacer desde la página.
+                </p>
+                <div class="form-group">
+                    <label for="delete-password">Confirma tu contraseña</label>
+                    <input type="password" id="delete-password" required>
+                </div>
+                <p id="delete-error" class="form-error" style="display:none;"></p>
+                <div class="modal-actions">
+                    <button type="button" id="btn-cancel-delete" class="btn-secondary">Cancelar</button>
+                    <button type="submit" class="btn-danger-modal">Eliminar definitivamente</button>
+                </div>
+            </form>
         </div>
-        <form id="delete-account-form" class="modal-form">
-            <p class="delete-warning">
-                Tu cuenta se desactivará y ya no podrás iniciar sesión. Tus tarjetas guardadas se
-                eliminarán. Esta acción no se puede deshacer desde la página.
-            </p>
-            <div class="form-group">
-                <label for="delete-password">Confirma tu contraseña</label>
-                <input type="password" id="delete-password" required>
-            </div>
-            <p id="delete-error" class="form-error" style="display:none;"></p>
-            <div class="modal-actions">
-                <button type="button" id="btn-cancel-delete" class="btn-secondary">Cancelar</button>
-                <button type="submit" class="btn-danger-modal">Eliminar definitivamente</button>
-            </div>
-        </form>
     </div>
-</div>
 
     <script src="../js/navegacionscript.js"></script>
+    <script src="/vendor/intl-tel-input/js/intlTelInput.min.js"></script>
+    <script src="../js/telefono.js"></script>
     <script src="../js/cuentascript.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
+        crossorigin="anonymous"></script>
 </body>
+
 </html>

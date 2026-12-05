@@ -6,6 +6,7 @@ const bcrypt = require('bcrypt');
 const verificarToken = require('../servicios/auth');
 const adminQ = require('../queries/adminQ');
 const facturasQ = require('../queries/facturasQ');
+const validarTelefono = require('../utils/validarTelefono');
 
 
 const { clearParserCache } = require('mysql2'); //LA VERDAD NO SE PARA QUE FUNCIONA PERO AHI LO DEJO POR SI ACASO 
@@ -230,7 +231,11 @@ router.post('/encargados', verificarToken, async (req, res) => {
 
         //VALIDACIONES DE LLENADO DE DATOS
          if (!datos.primerNombre || !datos.primerApellido) return error('Nombre y apellido son obligatorios.');
-        if (!/^\d{8,15}$/.test(datos.telefono)) return error('El teléfono debe tener entre 8 y 15 dígitos.');
+        const telefonoValidado = validarTelefono(datos.telefono);
+        if (!telefonoValidado) {
+        return error('Ingrese un número de teléfono válido.');
+        }
+        datos.telefono = telefonoValidado;
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.correo)) return error('Correo inválido.');
         if (datos.genero && !['F', 'M'].includes(datos.genero)) return error('Género inválido.');
         if (datos.rtn && !/^\d{14}$/.test(datos.rtn)) return error('El RTN debe tener 14 dígitos.');

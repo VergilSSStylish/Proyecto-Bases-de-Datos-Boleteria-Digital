@@ -1,0 +1,41 @@
+.iti {
+    width: 100%;
+    animation: none !important;
+}
+
+.iti input {
+    width: 100%;
+    box-sizing: border-box;
+    animation: none !important;
+}
+
+.iti__selected-country {
+    border-radius: 6px 0 0 6px;
+    animation: none !important;
+}
+
+.iti__dropdown-content {
+    z-index: 1100;
+    border-radius: 6px;
+    background-color: #ffffff;
+}
+
+.iti__country-name,
+.iti__dial-code {
+    font-size: 14px;
+    color: #0C1014 !important;
+}
+
+.iti__search-input {
+    background-color: #ffffff !important;
+    color: #0C1014 !important;
+}
+
+.iti__country.iti__highlight {
+    background-color: #ffc200 !important;
+}
+
+.iti__search-input:focus {
+    border-color: #ffc200;
+    outline: none;
+}

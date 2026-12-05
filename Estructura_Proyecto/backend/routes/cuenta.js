@@ -4,6 +4,7 @@ const bcrypt = require('bcrypt');
 
 const verificarToken = require('../servicios/auth');
 const cuentaQueries = require('../queries/cuentaQ');
+const validarTelefono = require('../utils/validarTelefono');
 
 //valida tarjetas Visa y Mastercard
 function detectarMarca(numero) {
@@ -13,16 +14,16 @@ function detectarMarca(numero) {
 }
 
 //GET | api de get cuenta perfil
-router.get('/perfil', verificarToken, async (req, res) =>{
-    try{
-        const usuario =  await cuentaQueries.obtenerPerfil(req.usuarioId);
-        if(!usuario) {
+router.get('/perfil', verificarToken, async (req, res) => {
+    try {
+        const usuario = await cuentaQueries.obtenerPerfil(req.usuarioId);
+        if (!usuario) {
             return res.status(404).json({ mensaje: 'Usuario no encontrado' });
         }
         res.json(usuario);
-    }catch (error) {
-        console.error ('Error al obtener perfil', error);
-        res.status(500).json({mensaje : 'Error al obtener el perfil'});
+    } catch (error) {
+        console.error('Error al obtener perfil', error);
+        res.status(500).json({ mensaje: 'Error al obtener el perfil' });
     }
 });
 
@@ -31,8 +32,14 @@ router.put('/perfil', verificarToken, async (req, res) => {
     try {
         const { pNombre, pApellido, correo, telefono } = req.body;
 
-        if (!pNombre?.trim() || !pApellido?.trim() || !correo?.trim() || !telefono?.trim()) {
+        if (!pNombre?.trim() || !pApellido?.trim() || !correo?.trim() || !telefono) {
             return res.status(400).json({ mensaje: 'Todos los campos son obligatorios.' });
+        }
+
+        const telefonoValidado = validarTelefono(telefono);
+
+        if (!telefonoValidado) {
+            return res.status(400).json({ mensaje: 'Ingrese un número de teléfono válido.' });
         }
 
         const correoOcupado = await cuentaQueries.verificarCorreo(correo.trim(), req.usuarioId);
@@ -45,7 +52,7 @@ router.put('/perfil', verificarToken, async (req, res) => {
             pNombre.trim(),
             pApellido.trim(),
             correo.trim(),
-            telefono.trim()
+            telefonoValidado
         );
 
         if (!actualizado) {
@@ -54,6 +61,12 @@ router.put('/perfil', verificarToken, async (req, res) => {
 
         res.json({ mensaje: 'Datos actualizados correctamente.' });
     } catch (error) {
+        if (error.code === 'ER_DUP_ENTRY') {
+            return res.status(409).json({
+                mensaje: 'El teléfono o correo ya está en uso por otra cuenta.'
+            });
+        }
+
         console.error('Error al actualizar perfil:', error);
         res.status(500).json({ mensaje: 'Error interno al actualizar datos.' });
     }
@@ -100,12 +113,12 @@ router.post('/logout', verificarToken, (req, res) => {
 
 // GET /api/cuenta/metodos-pago
 router.get('/metodos-pago', verificarToken, async (req, res) => {
-    try{
+    try {
         const tarjetas = await cuentaQueries.obtenerTarjetas(req.usuarioId);
         res.json(tarjetas);
-    } catch (error){
+    } catch (error) {
         console.error('Errr al obtejer tarjetas: ', error);
-        res.status(500).json({mensaje : 'Error al obtener los metodos de pago'})
+        res.status(500).json({ mensaje: 'Error al obtener los metodos de pago' })
     }
 });
 
@@ -113,7 +126,7 @@ router.get('/metodos-pago', verificarToken, async (req, res) => {
 //POST | /api/cuenta/metodos-pago ATENCIÓN AQUÍ
 router.post('/metodos-pago', verificarToken, async (req, res) => {
     try {
-        const { titular, numero, expiracion } = req.body; 
+        const { titular, numero, expiracion } = req.body;
         // el CVV no se recibe
 
         //todos estos if son solo verifiaciones al momento que el usuario ingrese datos 
@@ -177,19 +190,19 @@ router.post('/metodos-pago', verificarToken, async (req, res) => {
 });
 
 //DELETE | /api/cuenta/metodos-pago/:id
-router.delete('/metodos-pago/:id', verificarToken, async (req, res) =>{
-    try{
+router.delete('/metodos-pago/:id', verificarToken, async (req, res) => {
+    try {
         const filas = await cuentaQueries.eliminarTarjeta(req.params.id, req.usuarioId);
-        if (filas == 0){
-           return res.status(404).json({ mensaje: 'Método de pago no encontrado' });
+        if (filas == 0) {
+            return res.status(404).json({ mensaje: 'Método de pago no encontrado' });
         }
-       res.json({ mensaje: 'Método de pago eliminado' });
+        res.json({ mensaje: 'Método de pago eliminado' });
     } catch (error) {
-        if(error.code === 'ER_ROW_IS_REFERENCED_2'){
-            return res.status(409).json({ mensaje: 'No se puede eliminar: la tarjeta tiene pagos asociados'});
+        if (error.code === 'ER_ROW_IS_REFERENCED_2') {
+            return res.status(409).json({ mensaje: 'No se puede eliminar: la tarjeta tiene pagos asociados' });
         }
         console.error('Error al eliminar tarjeta', error);
-        res.status(500).json({ mensaje: 'Error al eliminar el método de pago' });    
+        res.status(500).json({ mensaje: 'Error al eliminar el método de pago' });
     }
 });
 
@@ -204,7 +217,7 @@ router.delete('/', verificarToken, async (req, res) => {
             return res.status(400).json({ mensaje: 'Ingresa tu contraseña.' });
             //Validacion por si pone contasenia incorreta
         }
-        
+
         //TODOS ESTOS IF SON VALIDACIONES
         //creo que los demas roles solo el admin debe poder borrarlos
         const datos = await cuentaQueries.obtenerDatosEliminacion(req.usuarioId);

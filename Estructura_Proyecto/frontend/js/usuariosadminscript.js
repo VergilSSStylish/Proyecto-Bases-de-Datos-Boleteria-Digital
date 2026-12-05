@@ -228,6 +228,8 @@ async function verEncargado(id) {
 // ---------- Crear encargado ----------
 const formCrear = document.getElementById('form-crear');
 const errorCrear = document.getElementById('c-error');
+const telefonoInput = document.getElementById('c-telefono');
+const telefonoEncargado = inicializarTelefono(telefonoInput);
 
 //MUESTRA LAS OPCCIONES DE LOS ROLES solo hay 2 XD
 function llenarRoles() {
@@ -250,6 +252,7 @@ function mostrarErrorCrear(texto) {
 //cada que se cierre el modal se limpia la info del formulario
 document.getElementById('modal-crear').addEventListener('hidden.bs.modal', () => {
     formCrear.reset();
+    telefonoEncargado.setNumber('');
     mostrarErrorCrear('');
 });
 
@@ -258,6 +261,18 @@ formCrear.addEventListener('submit', async (evento) => {
     evento.preventDefault();
     mostrarErrorCrear('');
 
+    try {
+        await telefonoEncargado.promise;
+        if (!esTelefonoValido(telefonoEncargado)) {
+            mostrarErrorCrear('Ingrese un número de teléfono válido para el país seleccionado.');
+            telefonoInput.focus();
+            return;
+        }
+    } catch (error) {
+        mostrarErrorCrear('No se pudo cargar la validación del teléfono.');
+        return;
+    }
+
     //todo lo que se le pedira al usuario
     const valor = id => document.getElementById(id).value.trim();
     const cuerpo = {
@@ -265,7 +280,7 @@ formCrear.addEventListener('submit', async (evento) => {
         segundoNombre: valor('c-snombre'),
         primerApellido: valor('c-papellido'),
         segundoApellido: valor('c-sapellido'),
-        telefono: valor('c-telefono'),
+        telefono: obtenerTelefono(telefonoEncargado),
         correo: valor('c-correo'),
         fechaNacimiento: valor('c-fecha'),
         genero: valor('c-genero'),

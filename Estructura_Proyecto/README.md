@@ -140,3 +140,11 @@ En caso de que aparezca el error `Cannot find module 'multer'`, ejecutar:
 
 Luego, reiniciar el servidor
 Las imágenes se guardan directamente en `frontend/assets`. Los formatos permitidos son JPG, JPEG y PNG, con un tamaño máximo de 5 MB
+
+### Instalar libreria para los números de teléfono
+5/12
+despues de hacer el pull ejecutar desde Estructura_Proyecto:
+```bash
+npm install intl-tel-input@29.5.13 libphonenumber-js@1.13.18
+```
+con ella los numeros se guardan con el codigo del pais y no admiten letras
