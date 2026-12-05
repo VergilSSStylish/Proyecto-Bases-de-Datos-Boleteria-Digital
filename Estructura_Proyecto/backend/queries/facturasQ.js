@@ -1,5 +1,35 @@
 const conexion = require('../config/conexion');
 
+const actualizarEstado = async (conn, idBoleto) => {
+    if (idBoleto === undefined || idBoleto === null) {
+        throw new Error('ERROR - Se necesita un boleto para actualizar el estado de su factura');
+    }
+
+    await conn.query(`
+        WITH FacturaAfectada AS (
+            SELECT IDFactura
+            FROM DetalleFactura
+            WHERE IDBoleto = ?
+            LIMIT 1
+        ), EstadoBoletos AS (
+            SELECT fa.IDFactura,
+                CASE
+                    WHEN SUM(dv.Estado = 2) > 0 THEN 2
+                    WHEN SUM(dv.Estado = 1) > 0 THEN 3
+                    ELSE 1
+                END AS Estado
+            FROM FacturaAfectada fa
+            INNER JOIN DetalleFactura df ON df.IDFactura = fa.IDFactura
+            INNER JOIN DetalleOrden d ON d.IDBoleto = df.IDBoleto
+            LEFT JOIN Devoluciones dv ON dv.IDDetalleOrden = d.IDDetalleOrden
+            GROUP BY fa.IDFactura
+        )
+        UPDATE Factura f
+        INNER JOIN EstadoBoletos eb ON eb.IDFactura = f.IDFactura
+        SET f.Estado = eb.Estado
+    `, [idBoleto]);
+};
+
 const consultarFactura = async (idFactura, idUsuario) => {
     const filtroUsuario = idUsuario === undefined ? '' : 'AND f.IDUsuario = ?';
     const parametrosFactura = idUsuario === undefined ? [idFactura] : [idFactura, idUsuario];
@@ -73,4 +103,4 @@ const obtenerFacturaCliente = (idFactura, idUsuario) =>
 const obtenerFacturaAdmin = idFactura =>
     consultarFactura(idFactura);
 
-module.exports = { obtenerFacturaCliente, obtenerFacturaAdmin };
+module.exports = { obtenerFacturaCliente,  obtenerFacturaAdmin, actualizarEstado };

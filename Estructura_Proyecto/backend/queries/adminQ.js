@@ -70,6 +70,7 @@ async function obtenerFacturas() {
             CASE
                 WHEN f.Estado = 1 THEN 'Emitida'
                 WHEN f.Estado = 2 THEN 'Anulada'
+                WHEN f.Estado = 3 THEN 'Pendiente'
                 ELSE 'Desconocido'
             END AS EstadoTexto,
             CONCAT_WS(' ', u.PNombre, u.SNombre, u.PApellido, u.SApellido) AS Cliente,

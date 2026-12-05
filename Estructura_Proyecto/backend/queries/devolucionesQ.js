@@ -1,4 +1,5 @@
 const conexion = require('../config/conexion');
+const { actualizarEstado } = require('./facturasQ');
 
 const obtenerSolicitudes = async () => {
     const [resultado] = await conexion.query(`
@@ -56,6 +57,7 @@ const responderSolicitud = async (idSolicitud, aprobar, monto) => {
             }
         }
 
+        await actualizarEstado(conn, boletos[0].IDBoleto);
         await conn.commit();
 
     } catch (error) {

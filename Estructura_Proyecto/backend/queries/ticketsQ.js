@@ -1,4 +1,5 @@
 const conexion = require('../config/conexion');
+const { actualizarEstado } = require('./facturasQ');
 
 // boletos comprados por el usuario, una fila por boleto, con su estado ya calculado por la vista
 const obtenerTicketsUsuario = async (idUsuario) => {//se necesita crear una vista o no sé
@@ -51,10 +52,21 @@ const obtenerBoletosDevolvibles = async (idUsuario, idBoleto) => {
 
 // Una solicitud Pendiente (Estado 1) por boleto; el monto es lo que se pagó por cada uno
 const registrarDevoluciones = async (boletos, motivo) => {
-    await conexion.query(
-        'INSERT INTO Devoluciones (IDDetalleOrden, Motivo, MontoReembolsado, Estado) VALUES ?',
-        [boletos.map(b => [b.IDDetalleOrden, motivo, b.Subtotal, 1])]
-    );
+    const conn = await conexion.getConnection();
+    try {
+        await conn.beginTransaction();
+        await conn.query(
+            'INSERT INTO Devoluciones (IDDetalleOrden, Motivo, MontoReembolsado, Estado) VALUES ?',
+            [boletos.map(b => [b.IDDetalleOrden, motivo, b.Subtotal, 1])]
+        );
+        await actualizarEstado(conn, boletos[0].IDBoleto);
+        await conn.commit();
+    } catch (error) {
+        await conn.rollback();
+        throw error;
+    } finally {
+        conn.release();
+    }
 };
 
 const obtenerSolicitudesCancelables = async (idUsuario, idBoleto) => {
@@ -66,10 +78,21 @@ const obtenerSolicitudesCancelables = async (idUsuario, idBoleto) => {
 };
 
 const cancelarSolicitudes = async (boletos) => {
-    await conexion.query(
-        'DELETE FROM Devoluciones WHERE Estado = 1 AND IDDetalleOrden IN (?)',
-        [boletos.map(b => b.IDDetalleOrden)]
-    );
+    const conn = await conexion.getConnection();
+    try {
+        await conn.beginTransaction();
+        await conn.query(
+            'DELETE FROM Devoluciones WHERE Estado = 1 AND IDDetalleOrden IN (?)',
+            [boletos.map(b => b.IDDetalleOrden)]
+        );
+        await actualizarEstado(conn, boletos[0].IDBoleto);
+        await conn.commit();
+    } catch (error) {
+        await conn.rollback();
+        throw error;
+    } finally {
+        conn.release();
+    }
 };
 
 module.exports = { obtenerTicketsUsuario, obternerHistorial, obtenerCodigoActivo,

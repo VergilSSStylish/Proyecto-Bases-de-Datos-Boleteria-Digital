@@ -1,5 +1,15 @@
+ Proyecto Citybox
+================
+
+## Requisitos 
+- Node.js
+- MySQL 8.0 o posterior
+- MySQL Workbench
 
 # Instrucciones para levantar el servidor
+
+### Comando para instalar todo:
+
 
 1. Asegurarse de que la base de datos exista en MySQL Workbench.
 
@@ -8,6 +18,17 @@
    → Dentro de `Estructura_Proyecto` deben encontrarse los archivos `.env`, `package.json` y `server.js`.
 
 3. En el archivo `.env`, asegurarse de cambiar los valores de `DB_USER` y `DB_PASSWORD` por los configurados en MySQL.
+
+      Deberia de quedar una estructura asi (copiar la que está en el `.env.ejemplo`):
+
+      ```
+      DB_HOST=localhost
+      DB_PORT=3306
+      DB_USER=root
+      DB_PASSWORD=admin
+      DB_NAME=proyecto_basededatos
+      PORT=3000
+      ```
 
 4. Se debe añadir esta línea en el `.env`:
 
@@ -20,9 +41,28 @@
    ```bash
    cd Estructura_Proyecto
    npm init -y
-   npm install express mysql2 dotenv cors
-   node server.js
+   npm install bcrypt cors dotenv express intl-tel-input@29.5.13 libphonenumber-js@1.13.18 multer mysql2 qrcode
+   node server.js 
    ```
+   el node server.js inicializa el servidor
+
+   a continuación se muestra un resumen de que hace cada libreria:
+   
+   - `bycrypt` | Hash y verificación de contraseñas
+   - `cors` | Configuración de acceso CORS. Indica que dominios, esquemas o puertos pueden acceder a sus recursos desde orígenes diferentes 
+   - `dotoenv` | Lectura de variables desde el `.env`
+   - `express` | Servidor y API
+   - `init-tel-input` | Selector de pais y formato de telefono
+   - `libphonenumber-js` | Validacion de numero de telefono
+   - `multer` | Carga las imagenes
+   - `mysql2` | Conexión con MySQL
+   - `qrcode` | Generador de codigos QR
+
+Los siguientes bloques son las correcciones que se han hecho a lo largo y muestran los posibles errores que dan si falta algun modulo
+
+***IMPORTANTE***
+Revisar el archivo de `correcciones.sql` Donde se van a encontrar correcciones temporales que pueden aun no haber sido añadidas a los archivos principales de creación, población y de vistas
+
 ---
 
 ## Libreria qrcode
@@ -148,3 +188,24 @@ despues de hacer el pull ejecutar desde Estructura_Proyecto:
 npm install intl-tel-input@29.5.13 libphonenumber-js@1.13.18
 ```
 con ella los numeros se guardan con el codigo del pais y no admiten letras
+
+
+### Nueva Tabla de ultimo momento 
+05/12 por la mañana
+
+Tambien está en el achivo de correcciones 
+
+```sql USE Proyecto_basedeDatos;
+
+CREATE TABLE EventoxDescuento (
+    IDEventoxDescuento INT AUTO_INCREMENT NOT NULL PRIMARY KEY,
+    IDEvento INT NOT NULL,
+    IDTipoDescuento INT NOT NULL,
+    CONSTRAINT fk_EventoxDescuento_Evento
+        FOREIGN KEY (IDEvento) REFERENCES Evento(IDEvento),
+    CONSTRAINT fk_EventoxDescuento_TipoDescuento
+        FOREIGN KEY (IDTipoDescuento) REFERENCES TipoDescuento(IDTipoDescuento),
+    CONSTRAINT uq_Evento_TipoDescuento
+        UNIQUE (IDEvento, IDTipoDescuento)
+) ENGINE=InnoDB; ```
+
