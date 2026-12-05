@@ -119,7 +119,21 @@
     color: var(--theme-white);
 }
 
-/* Boletos impresos: no se ven en pantalla, solo al imprimir */
+.sucursal-venta {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    flex-wrap: wrap;
+    margin-top: 0.8rem;
+    color: var(--theme-yellow);
+    font-weight: 600;
+}
+
+.sucursal-venta .evento-select {
+    flex: 1;
+    min-width: 200px;
+}
+
 .impresion {
     display: none;
 }
@@ -194,4 +208,23 @@
     .taquilla-grid {
         grid-template-columns: 1fr;
     }
+}
+
+.fila-campos .iti {
+    display: block;
+    width: 100%;
+}
+
+.fila-campos .iti input {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.iti__a11y-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
 }

@@ -14,6 +14,14 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("link-panel").hidden = tipo !== "Administrador";
 
     const $ = (id) => document.getElementById(id);
+
+    // Teléfono con código de país; strictMode no deja escribir letras
+    const iti = window.intlTelInput($("comprador-telefono"), {
+        initialCountry: "hn",
+        strictMode: true,
+        loadUtils: () => import("/vendor/intl-tel-input/js/utils.js")
+    });
+
     const selEvento = $("evento-select"), selZona = $("zona-select"), selDescuento = $("descuento-select");
     const listaAcomp = $("lista-acompanantes"), listaPagos = $("lista-pagos");
     let eventos = [], zonas = [], descuentos = [], total = 0;
@@ -27,7 +35,7 @@ document.addEventListener("DOMContentLoaded", () => {
             localStorage.removeItem("token");
             window.location.href = "login.html";
         }
-        if (respuesta.status === 403) window.location.href = "cuenta.htlm";
+        if (respuesta.status === 403) window.location.href = "cuenta.html";
         return respuesta.json();
     }
 
@@ -110,6 +118,28 @@ document.addEventListener("DOMContentLoaded", () => {
         calcularCambio();
     }
 
+    async function cargarSucursal() {
+        const r = await api("/sucursal");
+        const nombre = $("sucursal-nombre"), select = $("sucursal-select");
+        if (r.tipo === "Administrador") {
+            nombre.textContent = "Vende como administrador desde:";
+            select.replaceChildren(opcion("", "Seleccione la sucursal"), ...r.sucursales.map(s => opcion(s.IDSucursal, s.Nombre)));
+            select.hidden = false;
+            select.required = true;
+            if (!r.sucursales.length) {
+                nombre.textContent = "No hay sucursales activas.";
+                $("btn-cobrar").disabled = true;
+            }
+        } else if (r.sucursal && Number(r.sucursal.Activo)) {
+            nombre.textContent = `Sucursal: ${r.sucursal.Sucursal}`;
+        } else {
+            nombre.textContent = r.sucursal
+                ? `La sucursal ${r.sucursal.Sucursal} está inactiva; no puede vender.`
+                : "No tiene una sucursal asignada; pida al administrador que lo asigne.";
+            $("btn-cobrar").disabled = true;
+        }
+    }
+
     function agregarPago(metodo = 1) {
         const fila = crear("div", "fila-campos fila-pago");
         fila.innerHTML = `
@@ -162,7 +192,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const { comprador } = await api(`/comprador/${e.target.value}`);
         if (!comprador) return;
         $("comprador-nombre").value = comprador.Nombre;
-        $("comprador-telefono").value = comprador.Telefono || "";
+        iti.setNumber(comprador.Telefono || "");
         $("comprador-correo").value = comprador.Correo;
     });
     $("con-rtn").addEventListener("change", (e) => {
@@ -179,17 +209,21 @@ document.addEventListener("DOMContentLoaded", () => {
         e.preventDefault();
         const { pagos, cambio, restante } = leerPagos();
         if (restante < 0 || cambio < 0) return mostrarError($("cambio").textContent);
+        if ($("comprador-telefono").value.trim() && !iti.isValidNumber()) {
+            return mostrarError("El teléfono del comprador no es válido para ese país.");
+        }
         $("btn-cobrar").disabled = true;
         const r = await api("/ventas", {
             method: "POST",
             body: JSON.stringify({
                 idEvento: selEvento.value, idZonaPrecio: selZona.value, idTipoDescuento: selDescuento.value,
+                idSucursal: $("sucursal-select").value,
                 cantidad: $("cantidad").value,
                 acompanantes: [...listaAcomp.children].map(f => ({
                     nombre: f.querySelector(".acomp-nombre").value, dni: f.querySelector(".acomp-dni").value })),
                 comprador: {
                     dni: $("comprador-dni").value.trim(), nombre: $("comprador-nombre").value.trim(),
-                    telefono: $("comprador-telefono").value.trim(), correo: $("comprador-correo").value.trim(),
+                    telefono: iti.getNumber(), correo: $("comprador-correo").value.trim(),
                 },
                 rtn: $("con-rtn").checked ? $("rtn").value: "", razonSocial: $("razon-social").value,
                 pagos
@@ -199,10 +233,11 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!r.exitoso) return mostrarError(r.mensaje);
         mostrarError("");
         imprimir(r.boletos);
-        const idEvento = selEvento.value;
+        const idEvento = selEvento.value, idSucursal = $("sucursal-select").value;
         e.target.reset();
         selEvento.value = idEvento;
-        $("bloque-rnt").hidden = true;
+        $("sucursal-select").value = idSucursal;
+        $("bloque-rtn").hidden = true;
         listaPagos.replaceChildren();
         agregarPago();
         await cambiarEvento();
@@ -262,6 +297,7 @@ document.addEventListener("DOMContentLoaded", () => {
     })
 
     agregarPago();
+    cargarSucursal();
     cargarEventos();
     cargarTurno();
 });

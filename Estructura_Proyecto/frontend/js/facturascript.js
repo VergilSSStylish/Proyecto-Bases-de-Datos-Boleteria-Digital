@@ -72,6 +72,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         mostrar('company-rtn', factura.RTNEmpresa);
         mostrar('company-address', factura.DireccionEmpresa);
         mostrar('company-contact', [factura.Telefono_Empresa, factura.Correo_Empresa].filter(Boolean).join(' / '));
+        if (factura.NombreSucursal) {
+            mostrar('branch-info', `Sucursal: ${factura.NombreSucursal} · ${factura.DireccionSucursal}`);
+            document.getElementById('branch-info').hidden = false;
+        }
         mostrar('invoice-date', String(factura.FechaEmision).replace('T', ' ').slice(0, 16));
         mostrar('invoice-order', `#${factura.IDOrden}`);
         mostrar('invoice-cai', factura.CAI);

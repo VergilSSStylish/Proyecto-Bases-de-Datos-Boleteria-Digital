@@ -4,9 +4,10 @@ const QRCode = require('qrcode');
 
 const verificarToken = require('../servicios/auth');
 const requiereTipo = require('../servicios/requiereTipo');
+const { parsePhoneNumberFromString } = require('libphonenumber-js');
 
-const {obtenerEventos, obtenerZonas, obtenerDescuentos, buscarComprador, obtenerBoletosOrden, obtenerVentasHoy, obtenerCierre, registrarVenta
-} = require ('../queries/taquillaQ');
+const {obtenerEventos, obtenerZonas, obtenerDescuentos, buscarComprador, obtenerBoletosOrden, obtenerVentasHoy, obtenerCierre, registrarVenta, 
+    obtenerSucursalVenta, obtenerSucursalesActivas} = require ('../queries/taquillaQ');
 
 router.use(verificarToken, requiereTipo ('Taquilla', 'Administrador'));
 
@@ -26,6 +27,12 @@ const conQR = async (boletos) => Promise.all(boletos.map(async b =>
 router.get('/eventos', manejar(async (req, res) => {
     res.json({ exitoso: true, eventos: await obtenerEventos(), descuentos: await obtenerDescuentos() });
 }, 'obtener los eventos'));
+
+router.get('/sucursal', manejar(async (req, res) => {
+    const usuario = await obtenerSucursalVenta(req.usuarioId);
+    const sucursales = usuario.Tipo === 'Administrador' ? await obtenerSucursalesActivas() : [];
+    res.json({ exitoso: true, tipo: usuario.Tipo, sucursal: usuario.IDSucursal ? usuario : null, sucursales });
+}, 'obtener la sucursal'));
 
 router.get('/eventos/:id/zonas', manejar(async (req, res) => {
     res.json({ exitoso: true, zonas: await obtenerZonas(req.params.id) });
@@ -58,6 +65,21 @@ router.post('/ventas', manejar(async (req, res) => {
     if (!venta.pagos.length || venta.pagos.some( p => ![1, 2, 3].includes(Number(p.metodo)) || !(Number(p.monto) > 0)
     || (Number(p.metodo) !== 1 && !p.referencia))) {
     return res.status(400).json({ exitoso: false, mensaje: 'Revise los pagos: tarjeta y transferencia llevan referencia.'});
+    }
+    if (venta.comprador.telefono) {
+        const tel = parsePhoneNumberFromString(String(venta.comprador.telefono));
+        if (!tel || !tel.isValid()) {
+            return res.status(400).json({ exitoso: false, mensaje: 'El teléfono del comprador no es válido.' });
+        }
+        venta.comprador.telefono = tel.number;
+    }
+
+    const usuario = await obtenerSucursalVenta(req.usuarioId);
+    venta.idSucursal = usuario.Tipo === 'Administrador' ? Number(b.idSucursal) : usuario.IDSucursal;
+    if (!venta.idSucursal) {
+        return res.status(400).json({ exitoso: false, mensaje: usuario.Tipo === 'Administrador'
+            ? 'Seleccione la sucursal desde la que vende.'
+            : 'No tiene una sucursal asignada. Pida al administrador que lo asigne.' });
     }
 
     const resultado = await registrarVenta(req.usuarioId, venta);

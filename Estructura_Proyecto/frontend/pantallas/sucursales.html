@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CityBox | Sucursales</title>
+
+    <script src="https://kit.fontawesome.com/21d7f36c31.js" crossorigin="anonymous"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Stack+Sans+Text:wght@200..700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="../css/admin.css">
+    <link rel="stylesheet" href="../css/recintos.css">
+</head>
+
+<body>
+
+    <!-- barra de navegacion del admin -->
+    <header class="header">
+        <nav class="admin-navbar">
+            <a href="dashboard.html">
+                <img src="../assets/logoblanco.png" alt="CityBox" class="logo">
+            </a>
+
+            <div class="nav-options">
+                <a href="dashboard.html">Dashboard</a>
+                <a href="usuariosadmin.html">Usuarios</a>
+                <a href="eventosadmin.html">Eventos</a>
+                <a href="recintos.html">Recintos</a>
+                <a href="sucursales.html" class="active">Sucursales</a>
+                <a href="facturacionadmin.html">Facturación</a>
+                <details class="ver-como">
+                    <summary>Ver como</summary>
+                    <div class="ver-como-menu">
+                        <a href="checkin.html">Puerta</a>
+                        <a href="taquilla.html">Taquilla</a>
+                        <a href="eventos.html">Cliente</a>
+                    </div>
+                </details>
+                <a href="configuracionadmin.html">
+                    <i class="fa-solid fa-gear"></i>
+                </a>
+            </div>
+        </nav>
+    </header>
+
+    <main class="admin-container">
+        <h2 class="section-title">Gestión de sucursales</h2>
+
+        <!-- lista de sucursales -->
+        <section class="admin-card">
+            <div class="card-header-admin">
+                <h3 class="card-title">Sucursales registradas</h3>
+
+                <div class="recinto-actions">
+                    <button class="btn btn-outline-primary" id="btn-taquilleros">
+                        <i class="fa-solid fa-user-tie"></i>
+                        Taquilleros
+                    </button>
+
+                    <button class="btn btn-primary" id="btn-crear-sucursal">
+                        <i class="fa-solid fa-plus"></i>
+                        Crear sucursal
+                    </button>
+                </div>
+            </div>
+
+            <hr>
+
+            <div class="recinto-filtros">
+                <div class="search-container">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="search" id="buscar-sucursal" placeholder="Buscar sucursal o ciudad...">
+                </div>
+
+                <select class="form-select" id="filtro-estado">
+                    <option value="">Todos los estados</option>
+                    <option value="1">Activa</option>
+                    <option value="0">Inactiva</option>
+                </select>
+            </div>
+
+            <div class="table-responsive recinto-table">
+                <table class="table table-dark admin-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Sucursal</th>
+                            <th>Ciudad</th>
+                            <th>Recinto</th>
+                            <th>Horario</th>
+                            <th>CAI</th>
+                            <th>Taquilleros</th>
+                            <th>Ventas hoy</th>
+                            <th>Estado</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="lista-sucursales"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- reporte de ventas por sucursal -->
+        <section class="admin-card mt-4">
+            <div class="card-header-admin">
+                <h3 class="card-title">Ventas por sucursal</h3>
+            </div>
+
+            <hr>
+
+            <div class="recinto-filtros">
+                <input type="date" class="form-control" id="ventas-desde">
+                <input type="date" class="form-control" id="ventas-hasta">
+                <button class="btn btn-outline-primary" id="btn-ventas">
+                    <i class="fa-solid fa-chart-column"></i> Consultar
+                </button>
+            </div>
+
+            <div class="table-responsive recinto-table">
+                <table class="table table-dark admin-table">
+                    <thead>
+                        <tr>
+                            <th>Sucursal</th>
+                            <th>Ventas</th>
+                            <th>Efectivo</th>
+                            <th>Tarjeta</th>
+                            <th>Transferencia</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody id="lista-ventas"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- modal para crear o editar una sucursal -->
+    <div class="modal fade" id="modalSucursal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content admin-modal">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="titulo-sucursal">Crear sucursal</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+
+                <div class="modal-body">
+                    <form id="form-sucursal">
+                        <div class="row">
+                            <div class="col-md-8 mb-3">
+                                <label class="form-label" for="suc-nombre">Nombre de la sucursal</label>
+                                <input type="text" class="form-control" id="suc-nombre" maxlength="80" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label" for="suc-telefono">Teléfono</label>
+                                <input type="text" class="form-control" id="suc-telefono" maxlength="8" pattern="[0-9]{8}" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label" for="suc-apertura">Apertura</label>
+                                <input type="time" class="form-control" id="suc-apertura" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label" for="suc-cierre">Cierre</label>
+                                <input type="time" class="form-control" id="suc-cierre" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label" for="suc-recinto">Dentro del recinto</label>
+                                <select class="form-select" id="suc-recinto"></select>
+                            </div>
+                        </div>
+
+                        <hr>
+                        <h6 class="mb-3">Dirección</h6>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label" for="suc-departamento">Departamento</label>
+                                <select class="form-select" id="suc-departamento" required></select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label" for="suc-municipio">Municipio</label>
+                                <select class="form-select" id="suc-municipio" required></select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label" for="suc-colonia">Colonia</label>
+                                <input type="text" class="form-control" id="suc-colonia" maxlength="50" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label" for="suc-calle">Calle</label>
+                                <input type="text" class="form-control" id="suc-calle" maxlength="50" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="suc-referencia">Referencia</label>
+                            <input type="text" class="form-control" id="suc-referencia" maxlength="100" required>
+                        </div>
+
+                        <!-- datos SAR: solo al crear; luego se cambian con "Nuevo CAI" -->
+                        <div id="bloque-sar">
+                            <hr>
+                            <h6 class="mb-3">Facturación SAR de la sucursal</h6>
+                            <div class="row" id="campos-sar"></div>
+                        </div>
+
+                        <p id="mensaje-sucursal" class="text-danger mb-0" hidden></p>
+                    </form>
+                </div>
+
+                <div class="modal-footer">
+                    <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" id="guardar-sucursal">Guardar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- modal para registrar un nuevo CAI -->
+    <div class="modal fade" id="modalCAI" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content admin-modal">
+                <div class="modal-header">
+                    <h5 class="modal-title">Nuevo CAI</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="recinto-nota" id="cai-actual"></p>
+                    <form id="form-cai">
+                        <div class="row" id="campos-cai"></div>
+                    </form>
+                    <p id="mensaje-cai" class="text-danger mb-0" hidden></p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" id="guardar-cai">Registrar CAI</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- modal para asignar taquilleros -->
+    <div class="modal fade" id="modalTaquilleros" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content admin-modal">
+                <div class="modal-header">
+                    <h5 class="modal-title">Taquilleros y su sucursal</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="table-responsive">
+                        <table class="table table-dark admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Taquillero</th>
+                                    <th>Correo</th>
+                                    <th>Sucursal</th>
+                                </tr>
+                            </thead>
+                            <tbody id="lista-taquilleros"></tbody>
+                        </table>
+                    </div>
+                    <p id="mensaje-taquilleros" class="mb-0" hidden></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- confirmacion para activar o desactivar -->
+    <div class="modal fade" id="modalEstado" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content admin-modal">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="titulo-estado">Desactivar sucursal</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <p class="delete-message" id="texto-estado"></p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button class="btn btn-danger" id="confirmar-estado">Confirmar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../js/protegeradmin.js"></script>
+    <script src="../js/sucursalesadminscript.js"></script>
+</body>
+
+</html>

@@ -15,7 +15,7 @@ const obtenerZonas = async (idEvento) => {
     const [resultado] = await conexion.query(`
         SELECT zp.IDZonaPrecio, z.NombreZona, zp.Precio, zp.CupoDisponible
         FROM EventoxZonaPrecio zp
-        JOIN ZonasRecinto z ON z.IDZonasRecinto = zp.IDZonasRecinto
+        INNER JOIN ZonasRecinto z ON z.IDZonasRecinto = zp.IDZonasRecinto
         WHERE zp.IDEvento = ? ORDER BY zp.Precio DESC
     `, [idEvento]);
     return resultado;
@@ -69,12 +69,31 @@ const obtenerCierre = async (idUsuario) => {
     return resultado;
 };
 
+const obtenerSucursalVenta = async (idUsuario) => {
+    const [[resultado]] = await conexion.query(`
+        SELECT t.Nombre AS Tipo, s.IDSucursal, s.Nombre AS Sucursal, s.Activo
+        FROM Usuario u
+        JOIN TipoUsuario t   ON t.IDTipoUsuario = u.IDTipoUsuario
+        LEFT JOIN Sucursal s ON s.IDSucursal = u.IDSucursal
+        WHERE u.IDUsuario = ?
+    `, [idUsuario]);
+    return resultado;
+};
+
+const obtenerSucursalesActivas = async () => {
+    const [resultado] = await conexion.query(
+        `SELECT IDSucursal, Nombre FROM Sucursal WHERE Activo = 1 ORDER BY Nombre`);
+    return resultado;
+};
+
 const registrarVenta = async (idUsuario, v) => {
     const conn = await conexion.getConnection(); 
     const fallo = (mensaje) => Object.assign(new Error(mensaje), {mensaje});
     try {
         await conn.beginTransaction();
 
+        const [[sucursal]] = await conn.query(`SELECT Activo FROM Sucursal WHERE IDSucursal = ?`, [v.idSucursal]);
+        if (!sucursal || !sucursal.Activo) throw fallo('La sucursal está inactiva o no existe.');
         const [[zona]] = await conn.query(`
             SELECT zp.Precio, ev.Titulo, z.NombreZona,
                 ev.PermiteAcompanante, ev.MaxAcompanantes
@@ -102,8 +121,8 @@ const registrarVenta = async (idUsuario, v) => {
 
         const [carrito] = await conn.query(`INSERT INTO Carrito (IDUsuario) VALUES (?)`, [idUsuario]);
         const [orden] = await conn.query(
-            `INSERT INTO Orden (IDUsuario, IDEstadoOrden, IDCarrito, IDComprador) VALUES (?, 2, ?, ?)`,
-            [idUsuario, carrito.insertId, comprador.insertId]);
+            `INSERT INTO Orden (IDUsuario, IDEstadoOrden, IDCarrito, IDComprador, IDSucursal) VALUES (?, 2, ?, ?, ?)`,
++            [idUsuario, carrito.insertId, comprador.insertId, v.idSucursal]);
         const idOrden = orden.insertId;
 
         const [[desc]] = await conn.query(`SELECT Descuento FROM TipoDescuento WHERE IDTipoDescuento = ?`,
@@ -146,16 +165,15 @@ const registrarVenta = async (idUsuario, v) => {
         }
 
         const [[sar]] = await conn.query(`
-            SELECT IDConfigSAR,
-                CONCAT(
-                    '000-', PuntoEmision, '-', CodigoDocumento, '-',
-                    LPAD(CorrelativoActual, 8, '0')
-                ) AS Numero
+            SELECT IDConfigSAR, CorrelativoActual, RangoFinal,
+                CONCAT('000-', PuntoEmision, '-', CodigoDocumento, '-', LPAD(CorrelativoActual, 8, '0')) AS Numero
             FROM ConfiguracionSAR
-            WHERE Activo = 1
+            WHERE Activo = 1 AND IDSucursal = ? AND FechaLimiteEmision >= CURDATE()
             LIMIT 1
             FOR UPDATE
-        `);
+        `, [v.idSucursal]);
+        if (!sar) throw fallo('La sucursal no tiene un CAI vigente. Pida al administrador que registre uno.');
+        if (sar.CorrelativoActual > sar.RangoFinal) throw fallo('Se agotó el rango de facturas del CAI de esta sucursal.');
         await conn.query(`
             UPDATE ConfiguracionSAR
             SET CorrelativoActual = CorrelativoActual + 1
@@ -206,7 +224,7 @@ const registrarVenta = async (idUsuario, v) => {
                 const m = error.sqlMessage.toLowerCase();
                 error.mensaje = m.includes('eventoxzonaprecio') ? 'No hay cupo suficiente en esa zona.'
                     : m.includes('factura') ? 'el Rtn de debe tener 14 digitos.'
-                    : 'Revise los datos del comprador (DNI de 13 digitos, telefono de 8, correo valido).';
+                    : 'Revise los datos del comprador (DNI de 13 dígitos, teléfono con código de país, correo válido).';
             }
             throw error;
         } finally {
@@ -216,6 +234,5 @@ const registrarVenta = async (idUsuario, v) => {
 
 module.exports = {
     obtenerEventos, obtenerZonas, obtenerDescuentos, buscarComprador, 
-    obtenerBoletosOrden, obtenerVentasHoy, obtenerCierre, registrarVenta};
-
+    obtenerBoletosOrden, obtenerVentasHoy, obtenerCierre, registrarVenta, obtenerSucursalVenta, obtenerSucursalesActivas};
     

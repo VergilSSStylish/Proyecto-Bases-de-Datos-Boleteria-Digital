@@ -11,6 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Stack+Sans+Text:wght@200..700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../css/checkin.css">
     <link rel="stylesheet" href="../css/taquilla.css">
+        <link rel="stylesheet" href="/vendor/intl-tel-input/css/intlTelInput.css">
 </head>
 <body>
     <!-----barra de navegación del personal (igual que la puerta)------>
@@ -38,6 +39,11 @@
                     <select id="evento-select" class="evento-select" required></select>
                 </div>
 
+                <div class="sucursal-venta">
+                    <span><i class="fa-solid fa-store"></i> <span id="sucursal-nombre">Cargando sucursal...</span></span>
+                    <select id="sucursal-select" class="evento-select" hidden></select>
+                </div>
+
                 <h3 class="subtitulo">Boletos</h3>
                 <div class="fila-campos">
                     <label>Zona<select id="zona-select" class="evento-select" required></select></label>
@@ -60,10 +66,10 @@
                     <label>Nombre<input type="text" id="comprador-nombre" class="campo-texto" maxlength="120" required></label>
                 </div>
                 <div class="fila-campos">
-                    <label>Teléfono<input type="text" id="comprador-telefono" class="campo-texto" maxlength="8" pattern="[0-9]{8}"></label>
+                    <label>Teléfono<input type="tel" id="comprador-telefono" class="campo-texto" maxlength="20"></label>
                     <label>Correo<input type="email" id="comprador-correo" class="campo-texto" maxlength="100" required></label>
                 </div>
-                <p class="aviso">Teléfono nacional de 8 dígitos. Si el cliente no tiene uno de Honduras, déjelo vacío.</p>
+                <p class="aviso">Elija el país en la bandera. El teléfono es opcional.</p>
 
                 <label class="check-rtn"><input type="checkbox" id="con-rtn"> Factura con RTN</label>
                 <div id="bloque-rtn" class="fila-campos" hidden>
@@ -98,6 +104,7 @@
     <!--boletos impresos: es lo único que sale al imprimir-->
     <section id="impresion" class="impresion"></section>
 
+    <script src="/vendor/intl-tel-input/js/intlTelInput.min.js"></script>
     <script src="../js/taquillascript.js"></script>
 </body>
 </html>

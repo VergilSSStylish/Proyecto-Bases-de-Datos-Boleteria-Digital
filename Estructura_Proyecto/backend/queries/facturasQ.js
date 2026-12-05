@@ -14,6 +14,8 @@ const consultarFactura = async (idFactura, idUsuario) => {
         f.RTNCliente AS RTNTaquilla,
         u.RTN AS RTNUsuario,
         f.RazonSocial AS RazonSocialCliente,
+        suc.Nombre AS NombreSucursal,
+        CONCAT_WS(', ', sd.Calle, sd.Colonia, sm.Nombre) AS DireccionSucursal,
 
         empresa.Nombre AS NombreEmpresa,
 
@@ -26,6 +28,9 @@ const consultarFactura = async (idFactura, idUsuario) => {
         LEFT JOIN Usuario u ON f.IDUsuario = u.IDUsuario
         LEFT JOIN Orden o ON o.IDOrden = f.IDOrden
         LEFT JOIN CompradorTaquilla ct ON ct.IDComprador = o.IDComprador
+        LEFT JOIN Sucursal suc ON suc.IDSucursal = o.IDSucursal
+        LEFT JOIN Direccion sd ON sd.IDDireccion = suc.IDDireccion
+        LEFT JOIN Municipio sm ON sm.IDMunicipio = sd.IDMunicipio
         INNER JOIN ConfiguracionSAR sar ON f.IDConfigSAR = sar.IDConfigSAR
         INNER JOIN Empresa empresa ON sar.IDEmpresa = empresa.IDEmpresa
         INNER JOIN Direccion direccion ON empresa.IDDireccion = direccion.IDDireccion
