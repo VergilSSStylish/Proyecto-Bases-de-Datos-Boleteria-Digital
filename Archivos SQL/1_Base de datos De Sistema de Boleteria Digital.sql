@@ -343,3 +343,30 @@ CREATE TABLE Devoluciones(
     CONSTRAINT checkMotivo CHECK (CHAR_LENGTH(TRIM(Motivo)) > 0),      -- el motivo no puede ir vacío
     CONSTRAINT checkEstadoDevolucion CHECK (Estado IN (1, 2, 3))      -- 1 Pendiente, 2 Aprobada, 3 Rechazada
 )ENGINE=InnoDB;
+
+-- MODIFICACIONES POS PRODUCCION
+USE Proyecto_basedeDatos;
+
+UPDATE Usuario
+SET PasswordEncriptado = '$2b$10$8cKvl3ZeChTsQlF1eD5ifODRAg7lkqdZBd0obaJrDZl8wcWqczUxi'
+WHERE Correo LIKE 'usuario%@ejemplo.test';
+
+ALTER TABLE categoriaeventos
+ADD CONSTRAINT uq_nombre_categoria UNIQUE (Nombre);
+
+-- PARA PODER "ELIMINAR" UN USUARIO EJECUTAR
+ALTER TABLE Usuario ADD COLUMN Activo TINYINT(1) NOT NULL DEFAULT 1;
+
+
+-- TABLA PARA ESTABLECER LOS DESCUENTO PARA CADA EVENTO
+CREATE TABLE EventoxDescuento (
+    IDEventoxDescuento INT AUTO_INCREMENT NOT NULL PRIMARY KEY,
+    IDEvento INT NOT NULL,
+    IDTipoDescuento INT NOT NULL,
+    -- LLAVES FORANEAS
+    CONSTRAINT fk_EventoxDescuento_Evento FOREIGN KEY (IDEvento) REFERENCES Evento(IDEvento),
+    CONSTRAINT fk_EventoxDescuento_TipoDescuento FOREIGN KEY (IDTipoDescuento) REFERENCES TipoDescuento(IDTipoDescuento),
+    -- RESTRICCIONES
+    CONSTRAINT uq_Evento_TipoDescuento UNIQUE (IDEvento, IDTipoDescuento)
+) ENGINE=InnoDB;
+

@@ -706,3 +706,7 @@ INSERT INTO Boletos (CodigoAlfanumerico, `EsAcompañante`, `NombreAcompañante`,
 VALUES ('PTPRTK005', 1, 'Carlos Flores', '0801199922222', @zona, 2, @titular, @evento);
 INSERT INTO DetalleOrden (IDBoleto, IDTipoDescuento, IDOrden, MontoDescuento, Subtotal) VALUES (LAST_INSERT_ID(), 1, @orden, 0, 1200);
 INSERT INTO Devoluciones (IDDetalleOrden, Motivo, MontoReembolsado, Estado) VALUES (LAST_INSERT_ID(), 'Prueba de devolución pendiente', 1200, 1);
+
+-- ENCONTRAMO UN CAMPO QUE NO USAMOS IDRol 
+ALTER TABLE Usuario
+DROP COLUMN IDRol;

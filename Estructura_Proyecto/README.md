@@ -168,7 +168,21 @@ ALTER TABLE Usuario ADD COLUMN Activo TINYINT(1) NOT NULL DEFAULT 1;
 
 Ya se corrigió el problema del código de vestimenta y los acompañantes en la pantalla de detalle del evento para probar que funciona, editen un evento existente o creen uno nuevo 
 
-### Carga de imágenes de eventos
+TABLA PARA ESTABLECER LOS DESCUENTO PARA CADA EVENTO
+```SQL
+CREATE TABLE EventoxDescuento (
+    IDEventoxDescuento INT AUTO_INCREMENT NOT NULL PRIMARY KEY,
+    IDEvento INT NOT NULL,
+    IDTipoDescuento INT NOT NULL,
+    -- LLAVES FORANEAS
+    CONSTRAINT fk_EventoxDescuento_Evento FOREIGN KEY (IDEvento) REFERENCES Evento(IDEvento),
+    CONSTRAINT fk_EventoxDescuento_TipoDescuento FOREIGN KEY (IDTipoDescuento) REFERENCES TipoDescuento(IDTipoDescuento),
+    -- RESTRICCIONES
+    CONSTRAINT uq_Evento_TipoDescuento UNIQUE (IDEvento, IDTipoDescuento)
+) ENGINE=InnoDB;
+```
+
+## Carga de imágenes de eventos
 
 Se agregó la dependencia `multer` para permitir la carga y actualización de imágenes desde el panel de administración de eventos
 Después de realizar el `git pull`, ejecutar el siguiente comando desde la carpeta donde se encuentra el `package.json` del backend:
@@ -181,7 +195,7 @@ En caso de que aparezca el error `Cannot find module 'multer'`, ejecutar:
 Luego, reiniciar el servidor
 Las imágenes se guardan directamente en `frontend/assets`. Los formatos permitidos son JPG, JPEG y PNG, con un tamaño máximo de 5 MB
 
-### Instalar libreria para los números de teléfono
+## Instalar libreria para los números de teléfono
 5/12
 despues de hacer el pull ejecutar desde Estructura_Proyecto:
 ```bash
