@@ -19,8 +19,10 @@ CREATE TABLE CompradorTaquilla (
     IDComprador INT AUTO_INCREMENT NOT NULL PRIMARY KEY,
     DNI VARCHAR(13) NOT NULL UNIQUE CHECK (DNI REGEXP '^[0-9]{13}$'),
     Nombre VARCHAR(120) NOT NULL,
-    Telefono VARCHAR(20) NULL CHECK (Telefono REGEXP '^[0-9]{8}$'),
-    Correo VARCHAR(100) NOT NULL CHECK (Correo LIKE '%_@_%._%')
+    Telefono VARCHAR(20) NULL,
+    Correo VARCHAR(100) NOT NULL CHECK (Correo LIKE '%_@_%._%'),
+    -- Teléfono en formato internacional: + código de país y número (ej. +50499887766)
+    CONSTRAINT checkTelefonoComprador CHECK (Telefono REGEXP '^\\+[0-9]{8,15}$')
 ) ENGINE=InnoDB;
 
 
@@ -195,7 +197,7 @@ UPDATE ConfiguracionSAR SET CorrelativoActual = 13 WHERE IDConfigSAR = 1;
 SET @evento = (SELECT IDEvento FROM Evento WHERE Titulo = 'Prueba de Puerta');
 SET @zona = (SELECT IDZonaPrecio FROM EventoxZonaPrecio WHERE IDEvento = @evento LIMIT 1);
 INSERT INTO CompradorTaquilla (DNI, Nombre, Telefono, Correo)
-VALUES ('0801199033333', 'Pedro Martínez', '99887766', 'pedro.martinez@ejemplo.test');
+VALUES ('0801199033333', 'Pedro Martínez', '+50499887766', 'pedro.martinez@ejemplo.test');
 SET @comprador = LAST_INSERT_ID();
 INSERT INTO Carrito (IDUsuario, FechaCreacion) VALUES (2, NOW());
 INSERT INTO Orden (IDUsuario, FechaCompra, IDEstadoOrden, IDCarrito, IDComprador) VALUES (2, NOW(), 2, LAST_INSERT_ID(), @comprador);
@@ -241,5 +243,3 @@ SELECT MetodoPago, Ventas, Total FROM vw_CierreTaquilla WHERE IDUsuario = 2 AND 
 
 
 SELECT NumeroFactura, Subtotal, ISV, Total, RTNCliente FROM Factura ORDER BY IDFactura DESC LIMIT 1;
-
-
