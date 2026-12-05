@@ -19,6 +19,7 @@ const elementosEventos = {
     formularioEvento: document.getElementById('form-crear-evento'),
     categoriasCrear: document.getElementById('categorias-crear'),
     categoriasEditar: document.getElementById('categorias-editar'),
+    descuentosCrear: document.getElementById('descuentos-crear'),
     confirmarEliminar: document.getElementById('confirmar-eliminar-evento'),
     modalGestionarEntradas: document.getElementById('modalGestionarEntradas'),
 nombreEventoEntradas: document.getElementById('nombre-evento-entradas'),
@@ -40,7 +41,7 @@ function guardarBorradorCrearEvento() {
     const valores = {};
 
     Array.from(elementosEventos.formularioEvento.elements).forEach(control => {
-        if (!control.id || control.type === 'file' || control.name === 'categorias') {
+        if (!control.id || control.type === 'file' || control.name === 'categorias' || control.name === 'descuentos') {
             return;
         }
 
@@ -55,9 +56,17 @@ function guardarBorradorCrearEvento() {
         )
     ).map(categoria => categoria.value);
 
+    const descuentos = elementosEventos.descuentosCrear
+        ? Array.from(
+            elementosEventos.descuentosCrear.querySelectorAll(
+                'input[name="descuentos"]:checked'
+            )
+        ).map(desc => desc.value)
+        : [];
+
     sessionStorage.setItem(
         claveBorradorCrearEvento,
-        JSON.stringify({ valores, categorias })
+        JSON.stringify({ valores, categorias, descuentos })
     );
 }
 
@@ -85,20 +94,28 @@ function restaurarBorradorCrearEvento() {
             }
         });
 
-        const categoriasSeleccionadas = new Set(borrador.categorias);
-
+        const categoriasSeleccionadas = new Set(borrador.categorias || []);
         elementosEventos.categoriasCrear
             .querySelectorAll('input[name="categorias"]')
             .forEach(categoria => {
                 categoria.checked = categoriasSeleccionadas.has(categoria.value);
             });
+
+        if (elementosEventos.descuentosCrear) {
+            const descuentosSeleccionados = new Set(borrador.descuentos || []);
+            elementosEventos.descuentosCrear
+                .querySelectorAll('input[name="descuentos"]')
+                .forEach(desc => {
+                    desc.checked = descuentosSeleccionados.has(desc.value);
+                });
+        }
     } catch (error) {
         console.error('No se pudo restaurar el borrador del evento:', error);
         sessionStorage.removeItem(claveBorradorCrearEvento);
     }
 }
 
-// Crear elementosEventos del DOM
+// Crear elementos Eventos del DOM
 function crearElemento(etiqueta, clase, texto) {
     const elemento = document.createElement(etiqueta);
 
@@ -113,12 +130,10 @@ function crearElemento(etiqueta, clase, texto) {
     return elemento;
 }
 
-
 // Crear iconos
 function crearIcono(clase) {
     return crearElemento('i', clase);
 }
-
 
 // Cargar eventos según el filtro seleccionado
 async function cargarEventosAdmin() {
@@ -146,6 +161,7 @@ async function cargarEventosAdmin() {
         elementosEventos.listaEventos.replaceChildren(mensaje);
     }
 }
+
 // Crear evento
 async function crearEventoAdmin(evento) {
     if (evento) {
@@ -157,9 +173,15 @@ async function crearEventoAdmin(evento) {
             elementosEventos.categoriasCrear.querySelectorAll(
                 'input[name="categorias"]:checked'
             )
-        ).map(function(categoria) {
-            return Number(categoria.value);
-        });
+        ).map(categoria => Number(categoria.value));
+
+        const descuentosSeleccionados = elementosEventos.descuentosCrear
+            ? Array.from(
+                elementosEventos.descuentosCrear.querySelectorAll(
+                    'input[name="descuentos"]:checked'
+                )
+            ).map(desc => Number(desc.value))
+            : [];
 
         const permiteAcompanante = document.getElementById(
             'crear-acompanantes'
@@ -179,16 +201,15 @@ async function crearEventoAdmin(evento) {
             MaxAcompanantes: permiteAcompanante
                 ? Number(document.getElementById('crear-max-acompanantes').value)
                 : null,
-            TipoImporte: document.getElementById('crear-exento').checked ? 'EXE': 'G15',
-            Categorias: categoriasSeleccionadas
+            TipoImporte: document.getElementById('crear-exento').checked ? 'EXE' : 'G15',
+            Categorias: categoriasSeleccionadas,
+            Descuentos: descuentosSeleccionados
         };
 
-        // enviar los datos y la imagen del evento
         const formulario = new FormData();
         formulario.append('datos', JSON.stringify(datosEvento));
 
         const imagen = document.getElementById('crear-imagen').files[0];
-
         if (imagen) {
             formulario.append('imagen', imagen);
         }
@@ -218,19 +239,16 @@ async function crearEventoAdmin(evento) {
 
         await cargarEventosAdmin();
 
-        // Abrir inmediatamente la configuración de zonas y precios para el evento recién creado
         if (resultado.idEvento && typeof window.gestionarEntradas === 'function') {
             await window.gestionarEntradas(resultado.idEvento);
         }
 
         await cargarEventosAdmin();
-
     } catch (error) {
         console.error('Error al crear evento:', error);
         alert(error.message);
     }
 }
-
 
 // Mostrar categorías en los formularios de eventos
 function mostrarCategoriasFormulario(contenedor, categorias) {
@@ -254,7 +272,6 @@ function mostrarCategoriasFormulario(contenedor, categorias) {
     });
 }
 
-
 // Cargar categorías para los formularios de eventos
 async function cargarCategoriasEvento() {
     try {
@@ -277,6 +294,127 @@ async function cargarCategoriasEvento() {
         return true;
     }
 }
+
+// Mostrar descuentos en los formularios de eventos
+function mostrarDescuentosFormulario(contenedor, descuentos) {
+    if (!contenedor) return;
+    contenedor.replaceChildren();
+
+    if (!descuentos || descuentos.length === 0) {
+        contenedor.appendChild(
+            crearElemento('p', 'text-secondary mb-0', 'No hay descuentos registrados.')
+        );
+        return;
+    }
+
+    descuentos.forEach(function(desc) {
+        const etiqueta = crearElemento('label', 'category-option');
+        const checkbox = crearElemento('input');
+        checkbox.type = 'checkbox';
+        checkbox.name = 'descuentos';
+        checkbox.value = desc.IDTipoDescuento;
+
+        const texto = `${desc.Nombre} (${Number(desc.Descuento)}%)`;
+        const span = crearElemento('span', '', texto);
+
+        etiqueta.append(checkbox, span);
+        contenedor.appendChild(etiqueta);
+    });
+}
+
+// Cargar descuentos disponibles para los formularios de eventos
+async function cargarDescuentosEvento() {
+    const contCrear = document.getElementById('descuentos-crear');
+    const contEditar = document.getElementById('descuentos-editar');
+
+    try {
+        const respuesta = await fetch(`${API_URL_EVENTOS}/eventos/descuentos`);
+        const descuentos = await respuesta.json();
+
+        if (!respuesta.ok) {
+            throw new Error(descuentos.mensaje || 'No se pudieron cargar los descuentos.');
+        }
+
+        mostrarDescuentosFormulario(contCrear, descuentos);
+        mostrarDescuentosFormulario(contEditar, descuentos);
+        return true;
+    } catch (error) {
+        console.error('Error al cargar descuentos para eventos:', error);
+        [contCrear, contEditar].forEach(cont => {
+            if (cont) {
+                cont.replaceChildren(
+                    crearElemento('p', 'text-danger mb-0', 'Error al cargar los descuentos.')
+                );
+            }
+        });
+        return false;
+    }
+}
+
+// Crear nuevos descuentos desde el modal
+async function crearNuevoDescuentoAdmin(evento) {
+    evento.preventDefault();
+
+    const nombre = document.getElementById('nombre-descuento').value.trim();
+    const descuento = Number(document.getElementById('porcentaje-descuento').value);
+    const contCrear = document.getElementById('descuentos-crear');
+    const contEditar = document.getElementById('descuentos-editar');
+
+    try {
+        const marcadosCrear = contCrear
+            ? new Set(
+                Array.from(contCrear.querySelectorAll('input[name="descuentos"]:checked'))
+                    .map(el => el.value)
+            )
+            : new Set();
+
+        const marcadosEditar = contEditar
+            ? new Set(
+                Array.from(contEditar.querySelectorAll('input[name="descuentos"]:checked'))
+                    .map(el => el.value)
+            )
+            : new Set();
+
+        const respuesta = await fetch(`${API_URL_EVENTOS}/eventos/descuentos`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ Nombre: nombre, Descuento: descuento })
+        });
+        const resultado = await respuesta.json();
+
+        if (!respuesta.ok) {
+            throw new Error(resultado.mensaje || 'No se pudo crear el descuento.');
+        }
+
+        await cargarDescuentosEvento();
+
+        const nuevoId = String(resultado.idTipoDescuento);
+        if (contCrear) {
+            contCrear.querySelectorAll('input[name="descuentos"]').forEach(cb => {
+                cb.checked = marcadosCrear.has(cb.value) || cb.value === nuevoId;
+            });
+            guardarBorradorCrearEvento();
+        }
+        if (contEditar) {
+            contEditar.querySelectorAll('input[name="descuentos"]').forEach(cb => {
+                cb.checked = marcadosEditar.has(cb.value) || cb.value === nuevoId;
+            });
+        }
+
+        evento.target.reset();
+        const modalDescEl = document.getElementById('modalCrearDescuento');
+        const modalDesc = bootstrap.Modal.getInstance(modalDescEl);
+        if (modalDesc) {
+            modalDesc.hide();
+        }
+
+        alert(resultado.mensaje || 'Descuento creado correctamente.');
+    } catch (error) {
+        console.error('Error al crear descuento:', error);
+        alert(error.message);
+    }
+}
+
 // Mostrar recintos en los select
 function mostrarRecintosFormulario(select, recintos) {
     if (!select) return;
@@ -303,7 +441,6 @@ function mostrarRecintosFormulario(select, recintos) {
         select.appendChild(opcion);
     });
 }
-
 
 // Cargar recintos para los formularios
 async function cargarRecintosEvento() {
@@ -333,63 +470,64 @@ function mostrarEventosAdmin(eventos) {
 
     if (!eventos || eventos.length === 0) {
         elementosEventos.listaEventos.appendChild(
-            crearElemento(
-                'p',
-                'text-secondary',
-                'No hay eventos registrados.'
-            )
+            crearElemento('p', 'text-secondary', 'No hay eventos registrados.')
         );
         return;
     }
+
     eventos.forEach(function(evento) {
         const tarjeta = crearElemento('div', 'event-item');
         const detalles = crearElemento('div', 'event-details');
         const acciones = crearElemento('div', 'event-actions');
 
         const categorias = evento.Categorias && evento.Categorias.length
-            ? evento.Categorias.map(function(categoria) {
-                return categoria.Nombre;
-            }).join(', ')
+            ? evento.Categorias.map(categoria => categoria.Nombre).join(', ')
             : 'Sin categoría';
-        const categoriaTexto = crearElemento(
-            'span',
-            'event-category',
-            categorias
-        );
+        const categoriaTexto = crearElemento('span', 'event-category', categorias);
+
         const titulo = crearElemento('h4', '', evento.Titulo);
         const informacion = crearElemento('p');
         informacion.append(
             crearIcono('fa-solid fa-calendar-days'),
             document.createTextNode(` ${evento.Fecha || 'Sin fecha'} · `),
             crearIcono('fa-solid fa-location-dot'),
-            document.createTextNode(
-                ` ${evento.NombreRecinto || 'Sin recinto'}`
-            )
+            document.createTextNode(` ${evento.NombreRecinto || 'Sin recinto'}`)
         );
+
+        const descuentosTexto = evento.Descuentos && evento.Descuentos.length
+            ? evento.Descuentos.map(d => `${d.Nombre} (${Number(d.Descuento)}%)`).join(', ')
+            : 'Sin descuentos habilitados';
+        const infoDescuentos = crearElemento('p', 'text-secondary mb-1');
+        infoDescuentos.append(
+            crearIcono('fa-solid fa-tag'),
+            document.createTextNode(` ${descuentosTexto}`)
+        );
+
         const estado = crearElemento(
             'span',
             'event-status',
             Number(evento.Estado) === 1 ? 'Activo' : 'Inactivo'
         );
+
         detalles.append(
             categoriaTexto,
             titulo,
             informacion,
+            infoDescuentos,
             estado
         );
-        // Botón gestionar entradas
-const botonEntradas = crearElemento(
-    'button',
-    'btn btn-outline-warning btn-gestionar-entradas'
-);
 
-botonEntradas.type = 'button';
-botonEntradas.dataset.id = evento.IDEvento;
+        const botonEntradas = crearElemento(
+            'button',
+            'btn btn-outline-warning btn-gestionar-entradas'
+        );
+        botonEntradas.type = 'button';
+        botonEntradas.dataset.id = evento.IDEvento;
+        botonEntradas.append(
+            crearIcono('fa-solid fa-ticket'),
+            document.createTextNode(' Gestionar entradas')
+        );
 
-botonEntradas.append(
-    crearIcono('fa-solid fa-ticket'),
-    document.createTextNode(' Gestionar entradas')
-);
         const botonEditar = crearElemento(
             'button',
             'btn btn-outline-primary btn-editar-evento'
@@ -397,14 +535,12 @@ botonEntradas.append(
         botonEditar.type = 'button';
         botonEditar.dataset.id = evento.IDEvento;
         botonEditar.setAttribute('data-bs-toggle', 'modal');
-        botonEditar.setAttribute(
-            'data-bs-target',
-            '#modalEditarEvento'
-        );
+        botonEditar.setAttribute('data-bs-target', '#modalEditarEvento');
         botonEditar.append(
             crearIcono('fa-solid fa-pen'),
             document.createTextNode(' Editar')
         );
+
         const botonEliminar = crearElemento(
             'button',
             'btn btn-outline-danger btn-eliminar-evento'
@@ -412,32 +548,23 @@ botonEntradas.append(
         botonEliminar.type = 'button';
         botonEliminar.dataset.id = evento.IDEvento;
         botonEliminar.setAttribute('data-bs-toggle', 'modal');
-        botonEliminar.setAttribute(
-            'data-bs-target',
-            '#modalEliminarEvento'
-        );
+        botonEliminar.setAttribute('data-bs-target', '#modalEliminarEvento');
         botonEliminar.append(
             crearIcono('fa-solid fa-trash'),
             document.createTextNode('Desactivar')
         );
-        acciones.append(
-            botonEntradas,
-            botonEditar,
-            botonEliminar
-        );
+
+        acciones.append(botonEntradas, botonEditar, botonEliminar);
         tarjeta.append(detalles, acciones);
         elementosEventos.listaEventos.appendChild(tarjeta);
     });
 }
+
 function filtrarEventosAdmin() {
-    const busqueda = elementosEventos.buscarEvento.value
-        .toLowerCase()
-        .trim();
+    const busqueda = elementosEventos.buscarEvento.value.toLowerCase().trim();
     const eventosFiltrados = eventosAdmin.filter(function(evento) {
         const categorias = evento.Categorias
-            ? evento.Categorias.map(function(categoria) {
-                return categoria.Nombre;
-            }).join(' ')
+            ? evento.Categorias.map(categoria => categoria.Nombre).join(' ')
             : '';
         return (
             (evento.Titulo || '').toLowerCase().includes(busqueda) ||
@@ -447,19 +574,22 @@ function filtrarEventosAdmin() {
     });
     mostrarEventosAdmin(eventosFiltrados);
 }
+
 async function cargarDatosEvento(idEvento) {
     try {
-        const respuesta = await fetch(`${API_URL_EVENTOS}/eventos/${idEvento}`);
+        const [respuesta] = await Promise.all([
+            fetch(`${API_URL_EVENTOS}/eventos/${idEvento}`),
+            cargarCategoriasEvento(),
+            cargarDescuentosEvento()
+        ]);
         const evento = await respuesta.json();
-        const categoriasCargadas = await cargarCategoriasEvento();
-        if (!categoriasCargadas) {
-                 throw new Error('No se pudieron cargar las categorías del evento.');
-        }
+
         if (!respuesta.ok) {
             throw new Error(
                 evento.mensaje || 'No se pudo cargar el evento.'
             );
         }
+
         idEventoEditar = evento.IDEvento;
         document.getElementById('editar-imagen').value = '';
         elementosEventos.nombreEditar.value = evento.Titulo ?? '';
@@ -477,10 +607,9 @@ async function cargarDatosEvento(idEvento) {
             evento.MaxAcompanantes ?? '';
         document.getElementById('editar-recinto').value =
             evento.IDRecinto ?? '';
+
         const categoriasSeleccionadas = (evento.Categorias || []).map(
-            function(categoria) {
-                return Number(categoria.IDCategoriaEventos);
-            }
+            categoria => Number(categoria.IDCategoriaEventos)
         );
         elementosEventos.categoriasEditar
             .querySelectorAll('input[name="categorias"]')
@@ -489,24 +618,46 @@ async function cargarDatosEvento(idEvento) {
                     Number(checkbox.value)
                 );
             });
+
+        if (elementosEventos.descuentosEditar) {
+            const descuentosSeleccionados = (evento.Descuentos || []).map(
+                desc => Number(desc.IDTipoDescuento)
+            );
+            elementosEventos.descuentosEditar
+                .querySelectorAll('input[name="descuentos"]')
+                .forEach(function(checkbox) {
+                    checkbox.checked = descuentosSeleccionados.includes(
+                        Number(checkbox.value)
+                    );
+                });
+        }
     } catch (error) {
         console.error('Error al cargar datos del evento:', error);
         alert(error.message);
     }
 }
+
 async function actualizarEventoAdmin() {
     try {
         if (!idEventoEditar) {
             alert('No se ha seleccionado un evento para editar.');
             return;
         }
+
         const categorias = Array.from(
             elementosEventos.categoriasEditar.querySelectorAll(
                 'input[name="categorias"]:checked'
             )
-        ).map(function(checkbox) {
-            return Number(checkbox.value);
-        });
+        ).map(checkbox => Number(checkbox.value));
+
+        const descuentos = elementosEventos.descuentosEditar
+            ? Array.from(
+                elementosEventos.descuentosEditar.querySelectorAll(
+                    'input[name="descuentos"]:checked'
+                )
+            ).map(checkbox => Number(checkbox.value))
+            : [];
+
         const datosEvento = {
             Titulo: elementosEventos.nombreEditar.value.trim(),
             Descripcion: elementosEventos.descripcionEditar.value.trim(),
@@ -523,14 +674,14 @@ async function actualizarEventoAdmin() {
             MaxAcompanantes: elementosEventos.acompanantesEditar.checked
                 ? Number(elementosEventos.maxAcompanantesEditar.value)
                 : null,
-            Categorias: categorias
+            Categorias: categorias,
+            Descuentos: descuentos
         };
-        // enviar los datos actualizados y la imagen
+
         const formulario = new FormData();
         formulario.append('datos', JSON.stringify(datosEvento));
 
         const imagen = document.getElementById('editar-imagen').files[0];
-
         if (imagen) {
             formulario.append('imagen', imagen);
         }
@@ -548,6 +699,7 @@ async function actualizarEventoAdmin() {
                 resultado.mensaje || 'No se pudo actualizar el evento.'
             );
         }
+
         alert('Evento actualizado correctamente.');
         const modalElemento = document.getElementById('modalEditarEvento');
         const modal = bootstrap.Modal.getInstance(modalElemento);
@@ -593,10 +745,12 @@ async function eliminarEventoAdmin() {
         alert(error.message);
     }
 }
+
 document.addEventListener('DOMContentLoaded', function() {
     cargarEventosAdmin();
     Promise.all([
         cargarCategoriasEvento(),
+        cargarDescuentosEvento(),
         cargarRecintosEvento()
     ]).then(restaurarBorradorCrearEvento);
 
@@ -612,61 +766,112 @@ document.addEventListener('DOMContentLoaded', function() {
     const modalCrearEvento = document.getElementById('modalCrearEvento');
     if (modalCrearEvento) {
         modalCrearEvento.addEventListener('show.bs.modal', async () => {
-            await cargarCategoriasEvento();
+            await Promise.all([
+                cargarCategoriasEvento(),
+                cargarDescuentosEvento()
+            ]);
             restaurarBorradorCrearEvento();
         });
     }
+
+    let modalOrigenDescuento = null;
+
+    // Recordar si el usuario abrió "Nuevo descuento" desde Crear o Editar evento
+    document.querySelectorAll('[data-bs-target="#modalCrearDescuento"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (btn.closest('#modalCrearEvento')) {
+                modalOrigenDescuento = 'modalCrearEvento';
+            } else if (btn.closest('#modalEditarEvento')) {
+                modalOrigenDescuento = 'modalEditarEvento';
+            } else {
+                modalOrigenDescuento = null;
+            }
+        });
+    });
+
+    // Reabrir automáticamente el modal anterior cuando se cierre #modalCrearDescuento
+    const modalCrearDescEl = document.getElementById('modalCrearDescuento');
+    if (modalCrearDescEl) {
+        modalCrearDescEl.addEventListener('hidden.bs.modal', () => {
+            if (modalOrigenDescuento) {
+                const modalAnteriorEl = document.getElementById(modalOrigenDescuento);
+                if (modalAnteriorEl) {
+                    bootstrap.Modal.getOrCreateInstance(modalAnteriorEl).show();
+                }
+                modalOrigenDescuento = null;
+            }
+        });
+    }
+
+    // Capturar el envío del formulario de nuevo descuento sin recargar la página
+    const formCrearDescuento = document.getElementById('form-crear-descuento');
+    if (formCrearDescuento) {
+        elementosEventos.formCrearDescuento = formCrearDescuento;
+        formCrearDescuento.addEventListener('submit', crearNuevoDescuentoAdmin);
+    }
+
+    // 👇 Esta línea ya existe en tu archivo; pégalo justo arriba de ella:
     if (elementosEventos.buscarEvento) {
         elementosEventos.buscarEvento.addEventListener(
             'input',
             filtrarEventosAdmin
         );
     }
+
+    if (elementosEventos.buscarEvento) {
+        elementosEventos.buscarEvento.addEventListener(
+            'input',
+            filtrarEventosAdmin
+        );
+    }
+
     if (elementosEventos.filtroEstadoEvento) {
         elementosEventos.filtroEstadoEvento.addEventListener(
             'change',
             cargarEventosAdmin
         );
     }
-    
 
     if (elementosEventos.listaEventos) {
-    elementosEventos.listaEventos.addEventListener('click', function(evento) {
-        const botonEntradas = evento.target.closest(
-            '.btn-gestionar-entradas'
-        );
+        elementosEventos.listaEventos.addEventListener('click', function(evento) {
+            const botonEntradas = evento.target.closest(
+                '.btn-gestionar-entradas'
+            );
 
-        if (botonEntradas) {
-            gestionarEntradas(botonEntradas.dataset.id);
-            return;
-        }
+            if (botonEntradas) {
+                gestionarEntradas(botonEntradas.dataset.id);
+                return;
+            }
 
-        const botonEditar = evento.target.closest('.btn-editar-evento');
+            const botonEditar = evento.target.closest('.btn-editar-evento');
 
-        if (botonEditar) {
-            cargarDatosEvento(botonEditar.dataset.id);
-            return;
-        }
+            if (botonEditar) {
+                cargarDatosEvento(botonEditar.dataset.id);
+                return;
+            }
 
-        const botonEliminar = evento.target.closest('.btn-eliminar-evento');
+            const botonEliminar = evento.target.closest('.btn-eliminar-evento');
 
-        if (botonEliminar) {
-            idEventoEliminar = botonEliminar.dataset.id;
-        }
-    });
-}
+            if (botonEliminar) {
+                idEventoEliminar = botonEliminar.dataset.id;
+            }
+        });
+    }
+
     if (elementosEventos.guardarEvento) {
         elementosEventos.guardarEvento.addEventListener(
             'click',
             crearEventoAdmin
         );
     }
+
     if (elementosEventos.guardarEdicion) {
         elementosEventos.guardarEdicion.addEventListener(
             'click',
             actualizarEventoAdmin
         );
     }
+
     if (elementosEventos.confirmarEliminar) {
         elementosEventos.confirmarEliminar.addEventListener(
             'click',

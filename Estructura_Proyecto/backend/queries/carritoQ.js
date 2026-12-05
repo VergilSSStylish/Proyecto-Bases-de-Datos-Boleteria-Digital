@@ -1,7 +1,7 @@
 const conexion = require('../config/conexion');
 const crypto = require('crypto');
 
-//libera reservas vencidas
+// Libera reservas vencidas
 const limpiarReservasExpiradas = async (conn = conexion) => {
     const [expiradas] = await conn.query(`
         SELECT r.IDReserva, r.IDBoleto, b.IDZonaPrecio
@@ -38,7 +38,7 @@ const limpiarReservasExpiradas = async (conn = conexion) => {
     }
 };
 
-//obtiene o crea un carrito activo para el usuario
+// Obtiene o crea un carrito activo para el usuario
 const obtenerOCrearCarritoActivo = async (conn, idUsuario) => {
     const [carritos] = await conn.query(`
         SELECT c.IDCarrito
@@ -60,58 +60,96 @@ const obtenerOCrearCarritoActivo = async (conn, idUsuario) => {
     return nuevo.insertId;
 };
 
-//genera código alfanumérico único de hasta 20 caracteres
+// Genera código alfanumérico único de hasta 20 caracteres
 const generarCodigoBoleto = (idEvento) => {
     const prefijo = `EV${String(idEvento).padStart(2, '0')}`;
     const aleatorio = crypto.randomBytes(5).toString('hex').toUpperCase();
     return `${prefijo}-${aleatorio}`.slice(0, 20);
 };
 
-//filtra los descuentos a los que el usuario es elegible según la fechaNac
-const obtenerDescuentosElegibles = async (conn, idUsuario) => {
-    const[usuarios] = await conn.query(
-        `SELECT 
-            FechaNac, 
+// Filtra los descuentos elegibles según los eventos del carrito y la edad del usuario
+const obtenerDescuentosDisponiblesUsuario = async (conn, idUsuario, idsEventosCarrito = []) => {
+    const [usuarios] = await conn.query(
+        `SELECT
+            FechaNac,
             TIMESTAMPDIFF(YEAR, FechaNac, CURDATE()) AS Edad
-        FROM Usuario
-        WHERE IDUsuario = ?`,
+         FROM Usuario
+         WHERE IDUsuario = ?`,
         [idUsuario]
     );
 
     const usuario = usuarios[0];
-    const edad = usuario && usuario.fechaNac !== null
+    const edad = usuario && usuario.FechaNac !== null
         ? Number(usuario.Edad)
         : null;
 
-    const [descuentos] = await conn.query(
-        `SELECT IDTipoDescuento, Nombre, Descuento
-        FROM TipoDescuento
-        ORDER BY IDTipoDescuento ASC`
-    );
+    const idsUnicosEventos = [...new Set(
+        idsEventosCarrito.map(Number).filter(id => Number.isInteger(id) && id > 0)
+    )];
+
+    let descuentos = [];
+    if (idsUnicosEventos.length > 0) {
+        const [rows] = await conn.query(`
+            SELECT DISTINCT
+                td.IDTipoDescuento,
+                td.Nombre,
+                td.Descuento,
+                ce.EdadMinima,
+                ce.EdadMaxima
+            FROM TipoDescuento td
+            INNER JOIN ConfiguracionEdades ce
+                ON td.IdConfiguracionEdades = ce.IDConfiguracionEdades
+            LEFT JOIN EventoxDescuento ed
+                ON td.IDTipoDescuento = ed.IDTipoDescuento
+               AND ed.IDEvento IN (?)
+            WHERE td.IDTipoDescuento = 1
+               OR ed.IDEventoxDescuento IS NOT NULL
+            ORDER BY td.IDTipoDescuento ASC
+        `, [idsUnicosEventos]);
+        descuentos = rows;
+    } else {
+        const [rows] = await conn.query(`
+            SELECT
+                td.IDTipoDescuento,
+                td.Nombre,
+                td.Descuento,
+                ce.EdadMinima,
+                ce.EdadMaxima
+            FROM TipoDescuento td
+            INNER JOIN ConfiguracionEdades ce
+                ON td.IdConfiguracionEdades = ce.IDConfiguracionEdades
+            WHERE td.IDTipoDescuento = 1
+        `);
+        descuentos = rows;
+    }
 
     return descuentos.filter((desc) => {
         const nombre = String(desc.Nombre || '').toLowerCase();
 
-        //"sin descuento" siempre disponible
+        // Sin descuento siempre disponible
         if (Number(desc.IDTipoDescuento) === 1 || nombre.includes('sin descuento')) {
             return true;
         }
 
-        //tercera Edad: de 60 a 79 años
+        // Tercera edad: de 60 a 79 años cumplidos
         if (nombre.includes('tercera edad')) {
             return edad !== null && edad >= 60 && edad <= 79;
         }
 
-        //cuarta Edad: de 80 años ++
+        // Cuarta edad: de 80 años en adelante
         if (nombre.includes('cuarta edad')) {
             return edad !== null && edad >= 80;
         }
 
-        return false;
+        // Promociones generales u otros descuentos ligados a ConfiguracionEdades
+        if (edad === null) return false;
+        const min = Number(desc.EdadMinima ?? 0);
+        const max = desc.EdadMaxima !== null ? Number(desc.EdadMaxima) : Infinity;
+        return edad >= min && edad <= max;
     });
 };
 
-//reserva boletos desde la selección de entradas.html
+// Reserva boletos desde la selección de entradas.html
 const reservarEntradas = async (idUsuario, idEvento, items) => {
     const conn = await conexion.getConnection();
     try {
@@ -120,8 +158,7 @@ const reservarEntradas = async (idUsuario, idEvento, items) => {
 
         const idCarrito = await obtenerOCrearCarritoActivo(conn, idUsuario);
 
-        //si ya existían reservas activas en este carrito, las liberamos para reemplazar por la nueva selección
-        // (o si prefieres acumular de varios eventos, comenta este bloque)
+        // Si ya existían reservas activas en este carrito para ese evento, las liberamos para reemplazarlas
         const [reservasPrevias] = await conn.query(`
             SELECT r.IDReserva, r.IDBoleto, b.IDZonaPrecio
             FROM Reserva r
@@ -150,7 +187,7 @@ const reservarEntradas = async (idUsuario, idEvento, items) => {
             }
         }
 
-        //verificar si está disponible y crear boletos y reservas por cada zona 
+        // Verificar disponibilidad y crear boletos y reservas por cada zona
         for (const item of items) {
             const idZonaPrecio = Number(item.IDZonaPrecio);
             const cantidad = Number(item.cantidad);
@@ -181,7 +218,7 @@ const reservarEntradas = async (idUsuario, idEvento, items) => {
 
             for (let i = 0; i < cantidad; i++) {
                 const codigo = generarCodigoBoleto(idEvento);
-                //IDEstadoBoleto = 5 reservado
+                // IDEstadoBoleto = 5 reservado
                 const [resBoleto] = await conn.query(`
                     INSERT INTO Boletos (CodigoAlfanumerico, EsAcompañante, NombreAcompañante, DNIAcompañante, IDZonaPrecio, IDEstadoBoleto, IDBoletoTitular, IDEvento)
                     VALUES (?, 0, NULL, NULL, ?, 5, NULL, ?)
@@ -204,8 +241,8 @@ const reservarEntradas = async (idUsuario, idEvento, items) => {
     }
 };
 
-//consulta los ítems del carrito activo del usuario, descuentos y tiempo restante
-const obtenerCarritoUsuario = async (idUsuario) => {//hacer vista pmuy larga
+// Consulta los ítems del carrito activo del usuario, descuentos y tiempo restante
+const obtenerCarritoUsuario = async (idUsuario) => {
     await limpiarReservasExpiradas();
     const [items] = await conexion.query(`
         SELECT 
@@ -235,7 +272,8 @@ const obtenerCarritoUsuario = async (idUsuario) => {//hacer vista pmuy larga
         ORDER BY e.Fecha ASC, ezp.Precio DESC
     `, [idUsuario]);
 
-    const descuentos = await obtenerDescuentosElegibles(conexion, idUsuario);
+    const idsEventosCarrito = items.map(i => i.IDEvento);
+    const descuentos = await obtenerDescuentosDisponiblesUsuario(conexion, idUsuario, idsEventosCarrito);
 
     const segundosRestantes = items.length > 0
         ? Math.min(...items.map(i => Number(i.SegundosRestantes)))
@@ -248,7 +286,7 @@ const obtenerCarritoUsuario = async (idUsuario) => {//hacer vista pmuy larga
     };
 };
 
-//elimina una localidad cuando todos los boletos reservados de esa IDZonaPrecio están en el carrito activo
+// Elimina una localidad cuando todos los boletos reservados de esa IDZonaPrecio están en el carrito activo
 const eliminarLocalidadCarrito = async (idUsuario, idZonaPrecio) => {
     const conn = await conexion.getConnection();
     try {
@@ -292,7 +330,7 @@ const eliminarLocalidadCarrito = async (idUsuario, idZonaPrecio) => {
     }
 };
 
-//confirma la compra
+// Confirma la compra
 const confirmarCompra = async (idUsuario, idTipoDescuento, idTarjeta) => {
     const conn = await conexion.getConnection();
     const redondear = monto => Number(Number(monto).toFixed(2));
@@ -305,6 +343,7 @@ const confirmarCompra = async (idUsuario, idTipoDescuento, idTarjeta) => {
                 c.IDCarrito,
                 r.IDReserva,
                 b.IDBoleto,
+                e.IDEvento,
                 ezp.Precio,
                 e.TipoImporte,
                 e.Titulo,
@@ -317,29 +356,40 @@ const confirmarCompra = async (idUsuario, idTipoDescuento, idTarjeta) => {
             INNER JOIN Evento e ON b.IDEvento = e.IDEvento
             INNER JOIN ZonasRecinto zr ON ezp.IDZonasRecinto = zr.IDZonasRecinto
             WHERE c.IDUsuario = ?
+            ORDER BY e.Fecha ASC, ezp.Precio DESC, b.IDBoleto ASC
             FOR UPDATE
         `, [idUsuario]);
 
         if (boletosReservados.length === 0) {
-            throw new Error('Reserva Expirada o carrito vacío');
+            throw new Error('Reserva expirada o carrito vacío.');
         }
 
-        //revalidar que el usuario cuimpla los requisitos del descuento
+        // Revalidar que el usuario cumpla los requisitos de edad y que el evento permita el descuento
+        const idsEventosCarrito = [...new Set(boletosReservados.map(b => Number(b.IDEvento)))];
         const idSolicitado = Number(idTipoDescuento || 1);
-        const descuentosValidos = await obtenerDescuentosElegibles(conn, idUsuario);
+        const descuentosValidos = await obtenerDescuentosDisponiblesUsuario(conn, idUsuario, idsEventosCarrito);
         const tipoDesc = descuentosValidos.find(
             d => Number(d.IDTipoDescuento) === idSolicitado
         );
 
         if (!tipoDesc) {
-            throw new Error('No cumples con los requisitos de edad para el descuento seleccionado.');
+            throw new Error('El descuento seleccionado no es válido para tu edad o para los eventos en tu carrito.');
         }
 
         const porcentajeDesc = Number(tipoDesc.Descuento) / 100;
         const esDescuentoTitular = Number(tipoDesc.IDTipoDescuento) !== 1 && porcentajeDesc > 0;
         let descuentoTitularAplicado = false;
 
-        //validar tarjeta
+        let setEventosPermitidos = new Set();
+        if (esDescuentoTitular && idsEventosCarrito.length > 0) {
+            const [eventosConDesc] = await conn.query(
+                `SELECT IDEvento FROM EventoxDescuento WHERE IDTipoDescuento = ? AND IDEvento IN (?)`,
+                [tipoDesc.IDTipoDescuento, idsEventosCarrito]
+            );
+            setEventosPermitidos = new Set(eventosConDesc.map(r => Number(r.IDEvento)));
+        }
+
+        // Validar tarjeta
         let tarjetaValidaId = null;
         let idMetodoPago = 1; // 1 = efectivo, 2 = tarjeta
         if (idTarjeta) {
@@ -348,7 +398,7 @@ const confirmarCompra = async (idUsuario, idTipoDescuento, idTarjeta) => {
                 [idTarjeta, idUsuario]
             );
             if (tarjetas.length === 0) {
-                throw new Error('Metodo de pago no valido');
+                throw new Error('Método de pago no válido.');
             }
             tarjetaValidaId = tarjetas[0].IDTarjeta;
             idMetodoPago = 2; // 'Tarjeta'
@@ -356,14 +406,14 @@ const confirmarCompra = async (idUsuario, idTipoDescuento, idTarjeta) => {
 
         const idCarrito = boletosReservados[0].IDCarrito;
 
-        //crear orden
+        // Crear orden
         const [resOrden] = await conn.query(`
             INSERT INTO Orden (IDUsuario, FechaCompra, IDEstadoOrden, IDCarrito)
             VALUES (?, NOW(), 2, ?)
         `, [idUsuario, idCarrito]);
         const idOrden = resOrden.insertId;
 
-        //insertar el detalle y calcular el ISV despues del descuento por boleto
+        // Insertar el detalle y calcular el ISV después del descuento por boleto
         const importesFactura = {
             subtotal: 0,
             descuento: 0,
@@ -380,10 +430,21 @@ const confirmarCompra = async (idUsuario, idTipoDescuento, idTarjeta) => {
             }
 
             if (!['G15', 'EXE'].includes(boleto.TipoImporte)) {
-                throw new Error('El tipo de importe de evento no valido');
+                throw new Error('El tipo de importe de evento no es válido.');
             }
 
-            const descuentoLinea = redondear(precio * porcentajeDesc);
+            const eventoPermiteDescuento = setEventosPermitidos.has(Number(boleto.IDEvento));
+            const aplicarEnEsteBoleto = esDescuentoTitular && eventoPermiteDescuento && !descuentoTitularAplicado;
+
+            const descuentoLinea = aplicarEnEsteBoleto
+                ? redondear(precio * porcentajeDesc)
+                : 0;
+
+            if (aplicarEnEsteBoleto) {
+                descuentoTitularAplicado = true;
+            }
+
+            const idDescuentoBoleto = aplicarEnEsteBoleto ? tipoDesc.IDTipoDescuento : 1;
             const importeLinea = redondear(precio - descuentoLinea);
 
             importesFactura.subtotal += precio;
@@ -404,16 +465,16 @@ const confirmarCompra = async (idUsuario, idTipoDescuento, idTarjeta) => {
                 subtotal: importeLinea
             });
 
-            await conn.query(`INSERT INTO DetalleOrden
-            (IDBoleto, IDTipoDescuento, IDOrden, MontoDescuento, Subtotal)
-            VALUES (?,?,?,?,?)
-                `, [
-                    boleto.IDBoleto,
-                    tipoDesc.IDTipoDescuento,
-                    idOrden,
-                    descuentoLinea,
-                    importeLinea
-                ]);
+            await conn.query(`
+                INSERT INTO DetalleOrden (IDBoleto, IDTipoDescuento, IDOrden, MontoDescuento, Subtotal)
+                VALUES (?, ?, ?, ?, ?)
+            `, [
+                boleto.IDBoleto,
+                idDescuentoBoleto,
+                idOrden,
+                descuentoLinea,
+                importeLinea
+            ]);
         }
 
         importesFactura.subtotal = redondear(importesFactura.subtotal);
@@ -422,9 +483,9 @@ const confirmarCompra = async (idUsuario, idTipoDescuento, idTarjeta) => {
         importesFactura.exento = redondear(importesFactura.exento);
 
         const isvTotal = redondear(importesFactura.gravado15 * 0.15);
-        const totalOrden = redondear(importesFactura.gravado15
-            + importesFactura.exento
-            + isvTotal);
+        const totalOrden = redondear(
+            importesFactura.gravado15 + importesFactura.exento + isvTotal
+        );
 
         const [configuracionesSAR] = await conn.query(`
             SELECT IDConfigSAR, CodigoDocumento, PuntoEmision,
@@ -455,42 +516,52 @@ const confirmarCompra = async (idUsuario, idTipoDescuento, idTarjeta) => {
         const numeroFactura =
             `000-${configSAR.PuntoEmision}-${configSAR.CodigoDocumento}-${String(correlativo).padStart(8, '0')}`;
 
-        const [resFactura] = await conn.query(`INSERT INTO Factura (
-            IDUsuario, NumeroFactura,FechaEmision,ISV,
-            Estado,Subtotal,TotalDescuento,ImporteExento,
-            ImporteExonerado, ImporteGravado15, ImporteGravado18,Total,
-            IDConfigSAR, IDOrden) VALUES (
-            ?,?, NOW() , ? ,
-            1 , ? ,?, ? ,
-            0, ? , 0,?, ? ,
-            ?
-            )`, [
-            idUsuario,numeroFactura,
-            isvTotal, importesFactura.subtotal,
+        const [resFactura] = await conn.query(`
+            INSERT INTO Factura (
+                IDUsuario, NumeroFactura, FechaEmision, ISV,
+                Estado, Subtotal, TotalDescuento, ImporteExento,
+                ImporteExonerado, ImporteGravado15, ImporteGravado18, Total,
+                IDConfigSAR, IDOrden
+            ) VALUES (
+                ?, ?, NOW(), ?,
+                1, ?, ?, ?,
+                0, ?, 0, ?, ?,
+                ?
+            )
+        `, [
+            idUsuario,
+            numeroFactura,
+            isvTotal,
+            importesFactura.subtotal,
             importesFactura.descuento,
             importesFactura.exento,
             importesFactura.gravado15,
             totalOrden,
-            configSAR.IDConfigSAR, idOrden
+            configSAR.IDConfigSAR,
+            idOrden
         ]);
 
         const idFactura = resFactura.insertId;
 
-        await conn.query(`UPDATE ConfiguracionSAR
+        await conn.query(`
+            UPDATE ConfiguracionSAR
             SET CorrelativoActual = ?
-            WHERE IDConfigSAR = ?`, [correlativo + 1, configSAR.IDConfigSAR]);
+            WHERE IDConfigSAR = ?
+        `, [correlativo + 1, configSAR.IDConfigSAR]);
 
         for (const detalle of detallesFactura) {
             const tasaISV = detalle.TipoImporte === 'G15' ? 0.15 : 0;
             const isvLinea = redondear(detalle.subtotal * tasaISV);
             const totalDetalle = redondear(detalle.subtotal + isvLinea);
 
-            await conn.query(`INSERT INTO DetalleFactura (
-                IDBoleto, IDFactura, Descripcion, PrecioUnitario,
-                Descuento, TasaISV, ISV, Subtotal, TotalDetalle
-            ) VALUES (
-                ?, ?, ?, ?, ?, ?, ?, ?, ?
-            )`, [
+            await conn.query(`
+                INSERT INTO DetalleFactura (
+                    IDBoleto, IDFactura, Descripcion, PrecioUnitario,
+                    Descuento, TasaISV, ISV, Subtotal, TotalDetalle
+                ) VALUES (
+                    ?, ?, ?, ?, ?, ?, ?, ?, ?
+                )
+            `, [
                 detalle.IDBoleto,
                 idFactura,
                 detalle.Descripcion,
@@ -519,14 +590,12 @@ const confirmarCompra = async (idUsuario, idTipoDescuento, idTarjeta) => {
         const idsReservas = boletosReservados.map(boleto => boleto.IDReserva);
 
         await conn.query(
-            `UPDATE Boletos SET IDEstadoBoleto = 2 
-            WHERE IDBoleto IN (?)`,
+            `UPDATE Boletos SET IDEstadoBoleto = 2 WHERE IDBoleto IN (?)`,
             [idsBoletos]
         );
 
         await conn.query(
-            `UPDATE Reserva SET Estado = 0 
-            WHERE IDReserva IN (?)`,
+            `UPDATE Reserva SET Estado = 0 WHERE IDReserva IN (?)`,
             [idsReservas]
         );
 

@@ -48,8 +48,8 @@ router.get('/', async (req, res) => {
         resultado.forEach(fila => {
             const id = fila.IDEvento;
             if (!eventosAgrupados[id]) {
-//Importante esta condición comprueba si el evento ya existe en el objeto
-//si no existe, lo crea y si ya existe, no vuelve a crear otro evento.
+                //Importante esta condición comprueba si el evento ya existe en el objeto
+                //si no existe, lo crea y si ya existe, no vuelve a crear otro evento.
                 eventosAgrupados[id] = {
                     IDEvento: fila.IDEvento,
                     Titulo: fila.Titulo,
@@ -69,7 +69,7 @@ router.get('/', async (req, res) => {
                 };
             }
             if (
-// Agrega las categorias al mismo evento 
+                // Agrega las categorias al mismo evento 
                 fila.Categoria &&
                 !eventosAgrupados[id].Categorias.includes(fila.Categoria)
             ) {
@@ -85,12 +85,10 @@ router.get('/', async (req, res) => {
     }
 });
 
-
 router.get('/admin', async (req, res) => {
     try {
         const { estado } = req.query;
 
-        // valida el estado recibido
         if (estado !== undefined && estado !== '0' && estado !== '1') {
             return res.status(400).json({
                 mensaje: 'El estado debe ser 0 o 1'
@@ -98,7 +96,6 @@ router.get('/admin', async (req, res) => {
         }
 
         const resultado = await eventosQueries.obtenerEventosAdmin(estado);
-
         const eventosAgrupados = {};
 
         resultado.forEach(fila => {
@@ -125,7 +122,8 @@ router.get('/admin', async (req, res) => {
                     CapacidadTotal: fila.CapacidadTotal,
                     PermiteAcompanante: fila.PermiteAcompanante,
                     MaxAcompanantes: fila.MaxAcompanantes,
-                    Categorias: []
+                    Categorias: [],
+                    Descuentos: []
                 };
             }
 
@@ -142,8 +140,20 @@ router.get('/admin', async (req, res) => {
             }
         });
 
-        res.json(Object.values(eventosAgrupados));
+        const idsEventos = Object.keys(eventosAgrupados).map(Number);
+        const descuentosEventos = await eventosQueries.obtenerDescuentosPorEventos(idsEventos);
 
+        descuentosEventos.forEach(desc => {
+            if (eventosAgrupados[desc.IDEvento]) {
+                eventosAgrupados[desc.IDEvento].Descuentos.push({
+                    IDTipoDescuento: desc.IDTipoDescuento,
+                    Nombre: desc.Nombre,
+                    Descuento: desc.Descuento
+                });
+            }
+        });
+
+        res.json(Object.values(eventosAgrupados));
     } catch (error) {
         console.error('Error al obtener eventos del administrador:', error);
         res.status(500).json({
@@ -151,9 +161,6 @@ router.get('/admin', async (req, res) => {
         });
     }
 });
-
-
-
 
 // obtiene recintos disponibles para crear o editar eventos
 router.get('/recintos', async (req, res) => {
@@ -168,8 +175,6 @@ router.get('/recintos', async (req, res) => {
     }
 });
 
-
-
 router.get('/categorias', async (req, res) => {
     try {
         const resultado = await eventosQueries.obtenerCategorias();
@@ -182,6 +187,63 @@ router.get('/categorias', async (req, res) => {
     }
 });
 
+// listar descuentos disponibles para la configuración de eventos
+router.get('/descuentos', async (req, res) => {
+    try {
+        const resultado = await eventosQueries.obtenerTiposDescuento();
+        res.json(resultado);
+    } catch (error) {
+        console.error('Error al obtener tipos de descuento:', error);
+        res.status(500).json({
+            mensaje: 'Error al obtener los descuentos disponibles.'
+        });
+    }
+});
+
+// crear un tipo nuevo de descuento/promoción
+router.post('/descuentos', async (req, res) => {
+    try {
+        const nombre = String(req.body.Nombre || '').trim();
+        const descuento = Number(req.body.Descuento);
+
+        if (!nombre || nombre.length > 100) {
+            return res.status(400).json({
+                exitoso: false,
+                mensaje: 'El nombre del descuento es obligatorio (máximo 100 caracteres).'
+            });
+        }
+
+        if (!Number.isFinite(descuento) || descuento <= 0 || descuento > 100) {
+            return res.status(400).json({
+                exitoso: false,
+                mensaje: 'El porcentaje de descuento debe ser mayor a 0 y menor o igual a 100.'
+            });
+        }
+
+        const idTipoDescuento = await eventosQueries.crearTipoDescuento(
+            nombre,
+            Number(descuento.toFixed(2))
+        );
+
+        res.status(201).json({
+            exitoso: true,
+            mensaje: 'Descuento creado correctamente.',
+            idTipoDescuento
+        });
+    } catch (error) {
+        if (error.code === 'ER_DUP_ENTRY') {
+            return res.status(409).json({
+                exitoso: false,
+                mensaje: 'Ya existe un descuento con ese nombre.'
+            });
+        }
+        console.error('Error al crear descuento:', error);
+        res.status(500).json({
+            exitoso: false,
+            mensaje: 'Error al crear el descuento.'
+        });
+    }
+});
 
 // Crear un nuevo evento
 router.post('/', subirImagen.single('imagen'), async (req, res) => {
@@ -190,6 +252,10 @@ router.post('/', subirImagen.single('imagen'), async (req, res) => {
         const datosRecibidos = req.body.datos
             ? JSON.parse(req.body.datos)
             : req.body;
+
+        const descuentosSeleccionados = Array.isArray(datosRecibidos.Descuentos)
+            ? datosRecibidos.Descuentos.map(Number).filter(id => Number.isInteger(id) && id > 1)
+            : [];
 
         const resultado = await validareventos(datosRecibidos);
 
@@ -215,8 +281,9 @@ router.post('/', subirImagen.single('imagen'), async (req, res) => {
         // Crear el evento
         const idEvento = await eventosQueries.crearEvento(datosEvento);
 
-        // Asignar las categorías seleccionadas
+        // Asignar las categorías y descuentos seleccionadas
         await eventosQueries.asignarCategorias(idEvento, Categorias);
+        await eventosQueries.asignarDescuentos(idEvento, descuentosSeleccionados);
 
         res.status(201).json({
             exitoso: true,
@@ -279,8 +346,7 @@ router.put('/:id', subirImagen.single('imagen'), async (req, res) => {
                 mensaje: 'El ID del evento no es válido.'
             });
         }
-
-        // Comprobar que el evento exista
+            
         const eventoExistente = await eventosQueries.obtenerEventoPorId(idEvento);
 
         if (!eventoExistente) {
@@ -290,10 +356,13 @@ router.put('/:id', subirImagen.single('imagen'), async (req, res) => {
             });
         }
 
-        // Si un campo llega vacío, se conserva el valor que ya tiene el evento
         const datosRecibidos = req.body.datos
             ? JSON.parse(req.body.datos)
             : { ...req.body };
+
+        const descuentosActualizados = Array.isArray(datosRecibidos.Descuentos)
+            ? datosRecibidos.Descuentos.map(Number).filter(id => Number.isInteger(id) && id > 1)
+            : (eventoExistente.Descuentos || []).map(d => Number(d.IDTipoDescuento));
 
         [
             'Titulo', 'Descripcion', 'RestriccionXEdad', 'Estado', 'Fecha',
@@ -307,15 +376,12 @@ router.put('/:id', subirImagen.single('imagen'), async (req, res) => {
             }
         });
 
-        // Si no se marcó ninguna categoría, se conservan las actuales
         if (!Array.isArray(datosRecibidos.Categorias) || datosRecibidos.Categorias.length === 0) {
             datosRecibidos.Categorias = eventoExistente.Categorias.map(
                 categoria => categoria.IDCategoriaEventos
             );
         }
 
-        // Validar los datos ya completos (se envía la fecha guardada
-        // para permitir editar eventos pasados sin cambiarles la fecha)
         const resultado = await validareventos(datosRecibidos, eventoExistente.Fecha);
 
         if (typeof resultado === 'string') {
@@ -330,26 +396,20 @@ router.put('/:id', subirImagen.single('imagen'), async (req, res) => {
             ...datosEvento
         } = resultado.datos;
 
-        // Actualizar los datos generales
-        // cambiar la imagen si se selecciono una nueva
         datosEvento.RutaImagen = req.file
             ? 'assets/' + req.file.filename
             : eventoExistente.RutaImagen;
 
-        // actualizar los datos generales
         await eventosQueries.actualizarEvento(idEvento, datosEvento);
-
-        // Actualizar las categorías
         await eventosQueries.actualizarCategorias(idEvento, Categorias);
+        await eventosQueries.actualizarDescuentos(idEvento, descuentosActualizados);
 
         res.json({
             exitoso: true,
             mensaje: 'Evento actualizado correctamente.'
         });
-
     } catch (error) {
         console.error('Error al actualizar evento:', error);
-
         res.status(500).json({
             exitoso: false,
             mensaje: 'Error al actualizar el evento.'
@@ -370,7 +430,6 @@ router.delete('/:id', async (req, res) => {
             });
         }
 
-        // Comprobar que el evento exista
         const evento = await eventosQueries.obtenerEventoPorId(idEvento);
 
         if (!evento) {
@@ -380,17 +439,14 @@ router.delete('/:id', async (req, res) => {
             });
         }
 
-        // Eliminar evento
         await eventosQueries.eliminarEvento(idEvento);
 
         res.json({
             exitoso: true,
             mensaje: 'Evento desactivado correctamente.'
         });
-
     } catch (error) {
         console.error('Error al eliminar evento:', error);
-
         res.status(500).json({
             exitoso: false,
             mensaje: 'No se pudo eliminar el evento. Puede tener boletos u otros registros asociados.'

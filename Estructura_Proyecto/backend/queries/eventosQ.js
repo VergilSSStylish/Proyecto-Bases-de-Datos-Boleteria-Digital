@@ -1,10 +1,11 @@
 const conexion = require('../config/conexion');
+
 const obtenerEventos = async () => {
     const [resultado] = await conexion.query(`
         SELECT *
         FROM vw_CarteleraEventos
         ORDER BY Fecha ASC, HoraInicio ASC
-    `); //no sé si es necesario poner ese order by si en la vista ya tiene
+    `);
     return resultado;
 };
 
@@ -14,19 +15,69 @@ const obtenerCategorias = async () => {
         FROM categoriaeventos
         ORDER BY Nombre ASC
     `);
-
     return resultado;
 };
-// Obtener un evento específico con sus categorías
+
+//obtener catálogo de descuentos, excluyendo "sin descuento" id = 1)
+const obtenerTiposDescuento = async () => {
+    const [resultado] = await conexion.query(`
+        SELECT
+            td.IDTipoDescuento,
+            td.Nombre,
+            td.Descuento,
+            ce.NombreRango,
+            ce.EdadMinima,
+            ce.EdadMaxima
+        FROM TipoDescuento td
+        INNER JOIN ConfiguracionEdades ce
+            ON td.IdConfiguracionEdades = ce.IDConfiguracionEdades
+        WHERE td.IDTipoDescuento <> 1
+        ORDER BY td.IDTipoDescuento ASC
+    `);
+    return resultado;
+};
+
+//crear una nueva promoción o tipo de descuento 
+const crearTipoDescuento = async (nombre, descuento) => {
+    const [rangosGenerales] = await conexion.query(`
+        SELECT IDConfiguracionEdades
+        FROM ConfiguracionEdades
+        WHERE EdadMinima = 0 AND (EdadMaxima IS NULL OR EdadMaxima >= 100)
+        ORDER BY IDConfiguracionEdades ASC
+        LIMIT 1
+    `);
+
+    let idConfigEdades;
+    if (rangosGenerales.length > 0) {
+        idConfigEdades = rangosGenerales[0].IDConfiguracionEdades;
+    } else {
+        const [nuevoRango] = await conexion.query(`
+            INSERT INTO ConfiguracionEdades (NombreRango, EdadMinima, EdadMaxima)
+            VALUES ('Todo público', 0, NULL)
+        `);
+        idConfigEdades = nuevoRango.insertId;
+    }
+
+    const [resultado] = await conexion.query(`
+        INSERT INTO TipoDescuento (Nombre, Descuento, IdConfiguracionEdades)
+        VALUES (?, ?, ?)
+    `, [nombre, descuento, idConfigEdades]);
+
+    return resultado.insertId;
+};
+
+//obtener un evento específico con sus categorías y descuentos habilitados
 const obtenerEventoPorId = async (idEvento) => {
     const [resultado] = await conexion.query(`
         SELECT *
         FROM evento
         WHERE IDEvento = ?
     `, [idEvento]);
+
     if (resultado.length === 0) {
         return null;
     }
+
     const [categorias] = await conexion.query(`
         SELECT C.IDCategoriaEventos, C.Nombre
         FROM detallecategoria DC
@@ -35,22 +86,32 @@ const obtenerEventoPorId = async (idEvento) => {
         WHERE DC.IDEvento = ?
         ORDER BY C.Nombre ASC
     `, [idEvento]);
+
+    const [descuentos] = await conexion.query(`
+        SELECT TD.IDTipoDescuento, TD.Nombre, TD.Descuento
+        FROM EventoxDescuento ED
+        INNER JOIN TipoDescuento TD
+            ON ED.IDTipoDescuento = TD.IDTipoDescuento
+        WHERE ED.IDEvento = ?
+        ORDER BY TD.IDTipoDescuento ASC
+    `, [idEvento]);
+
     return {
         ...resultado[0],
-        Categorias:categorias
+        Categorias: categorias,
+        Descuentos: descuentos
     };
 };
 
-// obtener eventos para el administrador según su estado
+//obtener eventos para el administrador según su estado
 const obtenerEventosAdmin = async (estado) => {
-    // desactivar automáticamente los eventos cuya fecha ya paso
-    //hacer vista
-await conexion.query(`
-    UPDATE evento
-    SET Estado = 0
-    WHERE Fecha < CURDATE()
-      AND Estado <> 0
-`);
+    await conexion.query(`
+        UPDATE evento
+        SET Estado = 0
+        WHERE Fecha < CURDATE()
+          AND Estado <> 0
+    `);
+
     let consulta = `
         SELECT
             E.IDEvento,
@@ -78,7 +139,7 @@ await conexion.query(`
         INNER JOIN vw_DireccionesRecintos DR
             ON E.IDRecinto = DR.IDRecinto
         INNER JOIN recinto R
-             ON E.IDRecinto = R.IDRecinto
+            ON E.IDRecinto = R.IDRecinto
         LEFT JOIN detallecategoria DC
             ON E.IDEvento = DC.IDEvento
         LEFT JOIN categoriaeventos C
@@ -95,24 +156,40 @@ await conexion.query(`
     consulta += ` ORDER BY E.Fecha ASC, E.HoraInicio ASC`;
 
     const [resultado] = await conexion.query(consulta, parametros);
+    return resultado;
+};
+
+//obtener descuentos asociados a una lista de eventos 
+const obtenerDescuentosPorEventos = async (idsEventos) => {
+    if (!idsEventos || idsEventos.length === 0) return [];
+
+    const [resultado] = await conexion.query(`
+        SELECT
+            ED.IDEvento,
+            TD.IDTipoDescuento,
+            TD.Nombre,
+            TD.Descuento
+        FROM EventoxDescuento ED
+        INNER JOIN TipoDescuento TD
+            ON ED.IDTipoDescuento = TD.IDTipoDescuento
+        WHERE ED.IDEvento IN (?)
+        ORDER BY TD.IDTipoDescuento ASC
+    `, [idsEventos]);
 
     return resultado;
 };
 
-
-
-// Obtener recintos con sus direcciones
+//obtener recintos con sus direcciones
 const obtenerRecintos = async () => {
     const [resultado] = await conexion.query(`
         SELECT *
         FROM vw_DireccionesRecintos
         ORDER BY NombreRecinto ASC
     `);
-
     return resultado;
 };
 
-// Crear un evento
+//crear un evento nuevo
 const crearEvento = async (datos) => {
     const [resultado] = await conexion.query(`
         INSERT INTO evento (
@@ -150,7 +227,7 @@ const crearEvento = async (datos) => {
     return resultado.insertId;
 };
 
-// Asignar categorías a un evento
+//asignar categorías a un evento
 const asignarCategorias = async (idEvento, categorias) => {
     if (!categorias || categorias.length === 0) {
         return;
@@ -170,7 +247,35 @@ const asignarCategorias = async (idEvento, categorias) => {
     `, [valores]);
 };
 
-// Obtener las zonas, precios y cupos disponibles de un evento
+//asignar descuentos habilitados a un evento
+const asignarDescuentos = async (idEvento, descuentos) => {
+    if (!descuentos || descuentos.length === 0) {
+        return;
+    }
+
+    const idsUnicos = [...new Set(
+        descuentos
+            .map(Number)
+            .filter(id => Number.isInteger(id) && id > 1)
+    )];
+
+    if (idsUnicos.length === 0) return;
+
+    const valores = idsUnicos.map(idTipoDescuento => [
+        idEvento,
+        idTipoDescuento
+    ]);
+
+    await conexion.query(`
+        INSERT IGNORE INTO EventoxDescuento (
+            IDEvento,
+            IDTipoDescuento
+        )
+        VALUES ?
+    `, [valores]);
+};
+
+//obtener las zonas, precios y cupos disponibles de un evento
 const obtenerZonasEvento = async (idEvento) => {
     const [resultado] = await conexion.query(`
         SELECT *
@@ -178,11 +283,10 @@ const obtenerZonasEvento = async (idEvento) => {
         WHERE IDEvento = ?
         ORDER BY NombreZona ASC
     `, [idEvento]);
-
     return resultado;
 };
 
-// Actualizar los datos de un evento
+//actualizar los datos de un evento
 const actualizarEvento = async (idEvento, datos) => {
     const [resultado] = await conexion.query(`
         UPDATE evento
@@ -219,7 +323,7 @@ const actualizarEvento = async (idEvento, datos) => {
     return resultado;
 };
 
-// Reemplazar las categorías de un evento
+//reemplazar las categorías de un evento
 const actualizarCategorias = async (idEvento, categorias) => {
     await conexion.query(`
         DELETE FROM detallecategoria
@@ -229,7 +333,17 @@ const actualizarCategorias = async (idEvento, categorias) => {
     await asignarCategorias(idEvento, categorias);
 };
 
-// Desactivar un evento
+//reemplazar los descuentos habilitados de un evento
+const actualizarDescuentos = async (idEvento, descuentos) => {
+    await conexion.query(`
+        DELETE FROM EventoxDescuento
+        WHERE IDEvento = ?
+    `, [idEvento]);
+
+    await asignarDescuentos(idEvento, descuentos);
+};
+
+//desactivar un evento
 const eliminarEvento = async (idEvento) => {
     const [resultado] = await conexion.query(`
         UPDATE evento
@@ -240,7 +354,7 @@ const eliminarEvento = async (idEvento) => {
     return resultado;
 };
 
-// Obtener las zonas y capacidades asignadas a un recinto
+//obtener las zonas y capacidades asignadas a un recinto
 const obtenerZonasRecinto = async (idRecinto) => {
     const [resultado] = await conexion.query(`
         SELECT
@@ -256,20 +370,22 @@ const obtenerZonasRecinto = async (idRecinto) => {
     return resultado;
 };
 
-
-
-
 module.exports = {
     obtenerEventos,
     obtenerCategorias,
+    obtenerTiposDescuento,
+    crearTipoDescuento,
     obtenerEventoPorId,
     obtenerRecintos,
     crearEvento,
     asignarCategorias,
+    asignarDescuentos,
     actualizarEvento,
     actualizarCategorias,
+    actualizarDescuentos,
     eliminarEvento,
     obtenerZonasEvento,
     obtenerZonasRecinto,
-    obtenerEventosAdmin
+    obtenerEventosAdmin,
+    obtenerDescuentosPorEventos
 };
