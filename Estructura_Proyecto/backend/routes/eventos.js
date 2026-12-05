@@ -200,6 +200,40 @@ router.get('/descuentos', async (req, res) => {
     }
 });
 
+// Obtener un tipo de descuento por ID
+router.get('/descuentos/:id', async (req, res) => {
+    try {
+        const idTipoDescuento = Number(req.params.id);
+
+        if (!Number.isInteger(idTipoDescuento) || idTipoDescuento <= 1) {
+            return res.status(400).json({
+                exitoso: false,
+                mensaje: 'El identificador del descuento no es válido.'
+            });
+        }
+
+        const descuento = await eventosQueries.obtenerTipoDescuentoPorId(idTipoDescuento);
+
+        if (!descuento) {
+            return res.status(404).json({
+                exitoso: false,
+                mensaje: 'No se encontró el descuento.'
+            });
+        }
+
+        res.json({
+            exitoso: true,
+            descuento
+        });
+    } catch (error) {
+        console.error('Error al obtener descuento:', error);
+        res.status(500).json({
+            exitoso: false,
+            mensaje: 'Error al obtener el descuento.'
+        });
+    }
+});
+
 // crear un tipo nuevo de descuento/promoción
 router.post('/descuentos', async (req, res) => {
     try {
@@ -217,6 +251,14 @@ router.post('/descuentos', async (req, res) => {
             return res.status(400).json({
                 exitoso: false,
                 mensaje: 'El porcentaje de descuento debe ser mayor a 0 y menor o igual a 100.'
+            });
+        }
+
+        const descuentoExistente = await eventosQueries.obtenerTipoDescuentoPorNombre(nombre);
+        if (descuentoExistente) {
+            return res.status(409).json({
+                exitoso: false,
+                mensaje: 'Ya existe un descuento con ese nombre.'
             });
         }
 
@@ -241,6 +283,98 @@ router.post('/descuentos', async (req, res) => {
         res.status(500).json({
             exitoso: false,
             mensaje: 'Error al crear el descuento.'
+        });
+    }
+});
+
+// actualizar un tipo de descuento
+router.put('/descuentos/:id', async (req, res) => {
+    try {
+        const idTipoDescuento = Number(req.params.id);
+        const nombre = String(req.body.Nombre || '').trim();
+        const descuento = Number(req.body.Descuento);
+
+        if (!Number.isInteger(idTipoDescuento) || idTipoDescuento <= 1) {
+            return res.status(400).json({
+                exitoso: false,
+                mensaje: 'El identificador del descuento no es válido.'
+            });
+        }
+
+        if (!nombre || nombre.length > 100) {
+            return res.status(400).json({
+                exitoso: false,
+                mensaje: 'El nombre del descuento es obligatorio (máximo 100 caracteres).'
+            });
+        }
+
+        if (!Number.isFinite(descuento) || descuento <= 0 || descuento > 100) {
+            return res.status(400).json({
+                exitoso: false,
+                mensaje: 'El porcentaje de descuento debe ser mayor a 0 y menor o igual a 100.'
+            });
+        }
+
+        const duplicado = await eventosQueries.obtenerTipoDescuentoPorNombre(nombre, idTipoDescuento);
+        if (duplicado) {
+            return res.status(409).json({
+                exitoso: false,
+                mensaje: 'Ya existe otro descuento con ese nombre.'
+            });
+        }
+
+        const actualizado = await eventosQueries.actualizarTipoDescuento(
+            idTipoDescuento,
+            nombre,
+            Number(descuento.toFixed(2))
+        );
+
+        res.json({
+            exitoso: true,
+            actualizado: actualizado > 0,
+            mensaje: actualizado > 0
+                ? 'Descuento actualizado correctamente.'
+                : 'No se encontró el descuento o no hubo cambios.'
+        });
+    } catch (error) {
+        console.error('Error al actualizar descuento:', error);
+        res.status(500).json({
+            exitoso: false,
+            mensaje: 'Error al actualizar el descuento.'
+        });
+    }
+});
+
+// eliminar un tipo de descuento
+router.delete('/descuentos/:id', async (req, res) => {
+    try {
+        const idTipoDescuento = Number(req.params.id);
+
+        if (!Number.isInteger(idTipoDescuento) || idTipoDescuento <= 1) {
+            return res.status(400).json({
+                exitoso: false,
+                mensaje: 'El identificador del descuento no es válido.'
+            });
+        }
+
+        const resultado = await eventosQueries.eliminarTipoDescuento(idTipoDescuento);
+
+        if (!resultado.eliminado) {
+            return res.status(400).json({
+                exitoso: false,
+                mensaje: resultado.mensaje
+            });
+        }
+
+        res.json({
+            exitoso: true,
+            mensaje: resultado.mensaje
+        });
+    } catch (error) {
+        console.error('Error al eliminar descuento:', error);
+        res.status(500).json({
+            exitoso: false,
+            mensaje: 'Error al eliminar el descuento.'
         });
     }
 });

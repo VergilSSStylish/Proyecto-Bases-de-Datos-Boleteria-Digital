@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 
@@ -13,12 +12,11 @@
 
     <link rel="stylesheet" href="../css/admin.css">
     <link rel="stylesheet" href="../css/eventosadmin.css">
-
 </head>
 
 <body>
 
-    <!-- misma barra de navegacion de las otras pantallas del admin -->
+    <!-- Barra de navegación -->
     <header class="header">
         <nav class="admin-navbar">
             <a href="dashboard.html">
@@ -48,31 +46,45 @@
 
     <main class="admin-container">
         <h2 class="section-title">Gestión de eventos</h2>
-        <!-- panel de categorías -->
-<section class="admin-card panel-categorias">
 
-    <div class="card-header-admin">
-        <h3 class="card-title">Categorías registradas</h3>
+        <!-- Panel de categorías -->
+        <section class="admin-card panel-categorias">
+            <div class="card-header-admin">
+                <h3 class="card-title">Categorías registradas</h3>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalCrearCategoria">
+                    <i class="fa-solid fa-plus"></i>
+                    Crear categoría
+                </button>
+            </div>
 
-        <button class="btn btn-primary" data-bs-toggle="modal"
-            data-bs-target="#modalCrearCategoria">
-            <i class="fa-solid fa-plus"></i>
-            Crear categoría
-        </button>
-    </div>
+            <hr>
 
-    <hr>
+            <div id="lista-categorias" class="grid-categorias">
+                <p class="text-secondary">Cargando categorías...</p>
+            </div>
+        </section>
 
-    <!-- aquí se mostrarán las categorías de la base de datos -->
-    <div id="lista-categorias" class="grid-categorias">
-    <p class="text-secondary">Cargando categorías...</p>
-</div>
+        <!-- Panel de descuentos -->
+        <section class="admin-card panel-categorias">
+            <div class="card-header-admin">
+                <h3 class="card-title">Descuentos registrados</h3>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalCrearDescuento">
+                    <i class="fa-solid fa-plus"></i>
+                    Crear descuento
+                </button>
+            </div>
 
-</section>
+            <hr>
+
+            <div id="lista-descuentos" class="grid-categorias">
+                <p class="text-secondary">Cargando descuentos...</p>
+            </div>
+        </section>
+
+        <!-- Panel de eventos -->
         <section class="admin-card">
             <div class="card-header-admin">
                 <h3 class="card-title">Eventos registrados</h3>
-
                 <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalCrearEvento">
                     <i class="fa-solid fa-plus"></i>
                     Crear evento
@@ -81,123 +93,76 @@
 
             <hr>
 
-            <!-- buscador de eventos -->
             <div class="search-container">
                 <i class="fa-solid fa-magnifying-glass"></i>
                 <input type="search" id="buscar-evento" placeholder="Buscar evento...">
             </div>
 
             <select id="filtro-estado-evento" class="form-select">
-                    <option value="">Todos los eventos</option>
-                    <option value="1">Activos</option>
-                    <option value="0">Inactivos</option>
+                <option value="">Todos los eventos</option>
+                <option value="1">Activos</option>
+                <option value="0">Inactivos</option>
             </select>
 
-
-            <!-- aqui se van a renderizar los eventos registrados -->
             <div id="lista-eventos" class="lista-eventos-admin">
-
-                <!-- datos de ejemplo, despues se van a traer de la bd -->
-                <div class="event-item">
-                    <div class="event-details">
-                     <p class="text-secondary">Cargando eventos...</p>   
-                    </div>
-
-                    <div class="event-actions">
-                        <button class="btn btn-outline-warning" data-bs-toggle="modal"
-                            data-bs-target="#modalGestionarEntradas">
-                            <i class="fa-solid fa-ticket"></i>
-                            Gestionar entradas
-                        </button>
-
-                        <button class="btn btn-outline-primary" data-bs-toggle="modal"
-                            data-bs-target="#modalEditarEvento">
-                            <i class="fa-solid fa-pen"></i>
-                            Editar
-                        </button>
-
-                        <button class="btn btn-outline-danger" data-bs-toggle="modal"
-                            data-bs-target="#modalEliminarEvento">
-                            <i class="fa-solid fa-trash"></i>
-                            Cambiar Estado
-                        </button>
-                    </div>
-                </div>
-
+                <p class="text-secondary">Cargando eventos...</p>
             </div>
         </section>
     </main>
-    <!-- modal para crear categoría -->
-<div class="modal fade" id="modalCrearCategoria" tabindex="-1">
 
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content admin-modal">
+    <!-- Modal: Crear categoría -->
+    <div class="modal fade" id="modalCrearCategoria" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content admin-modal">
+                <div class="modal-header">
+                    <h5 class="modal-title">Crear categoría</h5>
+                    <button type="button" class="btn-close btn-close-white"
+                        data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
 
-            <div class="modal-header">
-                <h5 class="modal-title">Crear categoría</h5>
+                <div class="modal-body">
+                    <form id="form-crear-categoria">
+                        <div class="mb-3">
+                            <label class="form-label" for="nombre-categoria">
+                                Nombre de la categoría
+                            </label>
+                            <input type="text" class="form-control"
+                                id="nombre-categoria"
+                                placeholder="Ej. Música, Deportes, Teatro"
+                                maxlength="100"
+                                required>
+                        </div>
 
-                <button type="button" class="btn-close btn-close-white"
-                    data-bs-dismiss="modal" aria-label="Cerrar">
-                </button>
+                        <div class="mb-3">
+                            <label class="form-label" for="descripcion-categoria">
+                                Descripción <span class="text-secondary">(Opcional)</span>
+                            </label>
+                            <textarea class="form-control"
+                                id="descripcion-categoria"
+                                rows="3"
+                                maxlength="200"
+                                placeholder="Describe brevemente esta categoría..."></textarea>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+                    <button type="submit" form="form-crear-categoria"
+                        class="btn btn-primary" id="guardar-categoria">
+                        Crear categoría
+                    </button>
+                </div>
             </div>
-
-            <div class="modal-body">
-
-                <form id="form-crear-categoria">
-
-                    <!-- nombre de la categoría -->
-<div class="mb-3">
-    <label class="form-label" for="nombre-categoria">
-        Nombre de la categoría
-    </label>
-
-    <input type="text" class="form-control"
-        id="nombre-categoria"
-        placeholder="Ej. Música, Deportes, Teatro"
-        maxlength="100"
-        required>
-</div>
-
-<!-- descripción opcional -->
-<div class="mb-3">
-    <label class="form-label" for="descripcion-categoria">
-        Descripción <span class="text-secondary">(Opcional)</span>
-    </label>
-
-    <textarea class="form-control"
-        id="descripcion-categoria"
-        rows="3"
-        maxlength="200"
-        placeholder="Describe brevemente esta categoría..."></textarea>
-</div>
-
-                </form>
-
-            </div>
-
-            <div class="modal-footer">
-
-                <button type="button" class="btn btn-outline-secondary"
-                    data-bs-dismiss="modal">
-                    Cancelar
-                </button>
-
-                <button type="submit" form="form-crear-categoria"
-    class="btn btn-primary" id="guardar-categoria">
-    Crear categoría
-</button>
-
-            </div>
-
         </div>
     </div>
-</div>
 
-    <!-- modal para crear un nuevo evento -->
+    <!-- Modal: Crear evento -->
     <div class="modal fade" id="modalCrearEvento" tabindex="-1">
         <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content admin-modal">
-
                 <div class="modal-header">
                     <h5 class="modal-title">Crear evento</h5>
                     <button type="button" class="btn-close btn-close-white"
@@ -206,7 +171,6 @@
 
                 <div class="modal-body">
                     <form id="form-crear-evento">
-
                         <div class="mb-3">
                             <label class="form-label" for="crear-nombre">Nombre del evento</label>
                             <input type="text" class="form-control" id="crear-nombre"
@@ -219,32 +183,21 @@
                                 placeholder="Descripción del evento..."></textarea>
                         </div>
 
-                        <!-- las categorias despues se van a traer de la bd -->
                         <div class="mb-3">
                             <label class="form-label">Categorías</label>
-                            
                             <div class="categories-container" id="categorias-crear">
                                 <p class="text-secondary">Cargando categorías...</p>
                             </div>
                         </div>
 
-                        <!--descuentos y promociones aplicables al evento-->
                         <div class="mb-3">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <label class="form-label mb-0">Descuentos aplicables</label>
-                                <button type="button" class="btn btn-sm btn-outline-primary"
-                                    data-bs-toggle="modal" data-bs-target="#modalCrearDescuento">
-                                    <i class="fa-solid fa-plus"></i> Nuevo descuento
-                                </button>
-                            </div>
+                            <label class="form-label">Descuentos aplicables</label>
                             <div class="categories-container" id="descuentos-crear">
                                 <p class="text-secondary">Cargando descuentos...</p>
                             </div>
                         </div>
 
                         <div class="row">
-
-                            <!-- los recintos despues se van a traer de la bd -->
                             <div class="col-md-6 mb-3">
                                 <label class="form-label" for="crear-recinto">Recinto</label>
                                 <select class="form-select" id="crear-recinto">
@@ -287,13 +240,13 @@
                                     placeholder="Ej. Casual">
                             </div>
 
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label" for="crear-estado">Estado</label>
-                            <select class="form-select" id="crear-estado">
-                                <option value="1">Activo</option>
-                                <option value="0">Inactivo</option>
-                            </select>
-                        </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label" for="crear-estado">Estado</label>
+                                <select class="form-select" id="crear-estado">
+                                    <option value="1">Activo</option>
+                                    <option value="0">Inactivo</option>
+                                </select>
+                            </div>
                         </div>
 
                         <div class="form-check mb-3">
@@ -303,7 +256,6 @@
                             </label>
                         </div>
 
-                        <!-- informacion sobre los acompañantes del evento -->
                         <div class="row align-items-center">
                             <div class="col-md-6 mb-3">
                                 <div class="form-check form-switch">
@@ -323,7 +275,6 @@
                             </div>
                         </div>
 
-                        <!-- imagen que se va a mostrar en la cartelera -->
                         <div class="mb-3">
                             <label class="form-label" for="crear-imagen">Imagen del evento</label>
                             <input type="file" class="form-control" id="crear-imagen" accept=".jpg,.jpeg,.png">
@@ -333,7 +284,6 @@
                             <i class="fa-solid fa-circle-info"></i>
                             Los precios y la cantidad de boletos se podrán configurar desde gestionar entradas.
                         </p>
-
                     </form>
                 </div>
 
@@ -345,17 +295,14 @@
                         Guardar evento
                     </button>
                 </div>
-
             </div>
         </div>
     </div>
 
-
-    <!-- modal para editar los datos de un evento que ya existe -->
+    <!-- Modal: Editar evento -->
     <div class="modal fade" id="modalEditarEvento" tabindex="-1">
         <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content admin-modal">
-
                 <div class="modal-header">
                     <h5 class="modal-title">Editar evento</h5>
                     <button type="button" class="btn-close btn-close-white"
@@ -363,10 +310,7 @@
                 </div>
 
                 <div class="modal-body">
-
-                    <!-- despues se van a cargar los datos del evento seleccionado -->
                     <form id="form-editar-evento">
-
                         <div class="mb-3">
                             <label class="form-label" for="editar-nombre">Nombre del evento</label>
                             <input type="text" class="form-control" id="editar-nombre"
@@ -379,7 +323,6 @@
                                 placeholder="Descripción del evento"></textarea>
                         </div>
 
-                        <!-- las categorias despues se van a traer de la bd -->
                         <div class="mb-3">
                             <label class="form-label">Categorías</label>
                             <div class="categories-container" id="categorias-editar">
@@ -387,15 +330,8 @@
                             </div>
                         </div>
 
-                        <!--descuentos y promociones aplicables al evento-->
                         <div class="mb-3">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <label class="form-label mb-0">Descuentos aplicables</label>
-                                <button type="button" class="btn btn-sm btn-outline-primary"
-                                    data-bs-toggle="modal" data-bs-target="#modalCrearDescuento">
-                                    <i class="fa-solid fa-plus"></i> Nuevo descuento
-                                </button>
-                            </div>
+                            <label class="form-label">Descuentos aplicables</label>
                             <div class="categories-container" id="descuentos-editar">
                                 <p class="text-secondary">Cargando descuentos...</p>
                             </div>
@@ -404,7 +340,7 @@
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label" for="editar-recinto">Recinto</label>
-                                    <select class="form-select" id="editar-recinto">
+                                <select class="form-select" id="editar-recinto">
                                     <option value="" selected disabled>Seleccionar recinto</option>
                                 </select>
                             </div>
@@ -472,12 +408,10 @@
                             </div>
                         </div>
 
-                        <!-- por si se quiere cambiar la imagen del evento -->
                         <div class="mb-3">
                             <label class="form-label" for="editar-imagen">Cambiar imagen</label>
                             <input type="file" class="form-control" id="editar-imagen" accept=".jpg,.jpeg,.png">
                         </div>
-
                     </form>
                 </div>
 
@@ -489,19 +423,16 @@
                         Guardar cambios
                     </button>
                 </div>
-
             </div>
         </div>
     </div>
 
-
-    <!-- modal para confirmar si se quiere eliminar el evento -->
+    <!-- Modal: Cambiar estado de evento -->
     <div class="modal fade" id="modalEliminarEvento" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content admin-modal">
-
                 <div class="modal-header">
-                    <h5 class="modal-title">Cambiar Estado de evento </h5>
+                    <h5 class="modal-title">Cambiar Estado de evento</h5>
                     <button type="button" class="btn-close btn-close-white"
                         data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
@@ -530,16 +461,14 @@
                         Desactivar evento
                     </button>
                 </div>
-
             </div>
         </div>
     </div>
 
-    <!-- Modal para gestionar entradas -->
+    <!-- Modal: Gestionar entradas -->
     <div class="modal fade" id="modalGestionarEntradas" tabindex="-1">
         <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content admin-modal">
-
                 <div class="modal-header">
                     <h5 class="modal-title">Gestionar entradas</h5>
                     <button type="button" class="btn-close btn-close-white"
@@ -547,18 +476,14 @@
                 </div>
 
                 <div class="modal-body">
-
-                    <!-- Información del evento -->
                     <div class="mb-4">
                         <h4 id="nombre-evento-entradas"></h4>
-
                         <p class="event-location">
                             <i class="fa-solid fa-location-dot"></i>
                             <span id="recinto-evento-entradas"></span>
                         </p>
                     </div>
 
-                    <!-- Resumen de capacidad -->
                     <div class="row mb-4">
                         <div class="col-md-6 mb-2">
                             <div class="capacity-card">
@@ -575,19 +500,14 @@
                         </div>
                     </div>
 
-                    <!-- Filtro por zona -->
                     <h6 class="mb-3">Seleccionar zona</h6>
 
-                    <div id="filtros-zonas-evento" class="zone-filters">
-                        <!-- Los botones se generan desde JavaScript -->
-                    </div>
+                    <div id="filtros-zonas-evento" class="zone-filters"></div>
 
-                    <!-- Zona seleccionada -->
                     <div id="lista-zonas-evento">
                         <p class="text-secondary">Selecciona una zona.</p>
                     </div>
 
-                    <!-- Capacidad restante -->
                     <div class="capacity-summary">
                         <span>Capacidad sin asignar</span>
                         <strong id="capacidad-restante">0</strong>
@@ -600,53 +520,41 @@
                     </p>
 
                     <p id="mensaje-capacidad" class="capacity-error"></p>
-
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary"
-                        data-bs-dismiss="modal">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
                         Cancelar
                     </button>
-
-                    <button type="button" class="btn btn-primary"
-                        id="guardar-entradas">
+                    <button type="button" class="btn btn-primary" id="guardar-entradas">
                         Guardar cambios
                     </button>
                 </div>
-
             </div>
         </div>
     </div>
 
-
-    <!-- Modal para editar categoría -->
+    <!-- Modal: Editar categoría -->
     <div class="modal fade" id="modalEditarCategoria" tabindex="-1"
         aria-labelledby="tituloModalEditarCategoria" aria-hidden="true">
-
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
-
                 <div class="modal-header">
                     <h5 class="modal-title" id="tituloModalEditarCategoria">
                         Editar categoría
                     </h5>
-
                     <button type="button" class="btn-close"
                         data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
 
                 <form id="form-editar-categoria">
-
                     <div class="modal-body">
-
                         <input type="hidden" id="editar-id-categoria">
 
                         <div class="mb-3">
                             <label for="editar-nombre-categoria" class="form-label">
                                 Nombre de la categoría
                             </label>
-
                             <input type="text" class="form-control"
                                 id="editar-nombre-categoria" required>
                         </div>
@@ -655,33 +563,26 @@
                             <label for="editar-descripcion-categoria" class="form-label">
                                 Descripción
                             </label>
-
                             <textarea class="form-control"
                                 id="editar-descripcion-categoria"
                                 rows="3"></textarea>
                         </div>
-
                     </div>
 
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary"
-                            data-bs-dismiss="modal">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                             Cancelar
                         </button>
-
-                        <button type="submit" class="btn btn-primary"
-                            id="guardar-edicion-categoria">
+                        <button type="submit" class="btn btn-primary" id="guardar-edicion-categoria">
                             Guardar cambios
                         </button>
                     </div>
-
                 </form>
-
             </div>
         </div>
     </div>
 
-    <!--modal para crear un nuevo descuento/promoción -->
+    <!-- Modal: Crear descuento -->
     <div class="modal fade" id="modalCrearDescuento" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content admin-modal">
@@ -718,8 +619,7 @@
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary"
-                        data-bs-dismiss="modal">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
                         Cancelar
                     </button>
                     <button type="submit" form="form-crear-descuento"
@@ -731,7 +631,60 @@
         </div>
     </div>
 
-    <!-- script de bootstrap para abrir y cerrar los modales -->
+    <!-- Modal: Editar descuento -->
+    <div class="modal fade" id="modalEditarDescuento" tabindex="-1"
+        aria-labelledby="tituloModalEditarDescuento" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content admin-modal">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="tituloModalEditarDescuento">
+                        Editar descuento / promoción
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white"
+                        data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+
+                <div class="modal-body">
+                    <form id="form-editar-descuento">
+                        <input type="hidden" id="editar-id-descuento">
+
+                        <div class="mb-3">
+                            <label class="form-label" for="editar-nombre-descuento">
+                                Nombre del descuento
+                            </label>
+                            <input type="text" class="form-control"
+                                id="editar-nombre-descuento"
+                                placeholder="Ej. Preventa 15%, Promo Especial"
+                                maxlength="100"
+                                required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="editar-porcentaje-descuento">
+                                Porcentaje de descuento (%)
+                            </label>
+                            <input type="number" class="form-control"
+                                id="editar-porcentaje-descuento"
+                                placeholder="Ej. 15"
+                                min="1" max="100" step="0.01"
+                                required>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+                    <button type="submit" form="form-editar-descuento"
+                        class="btn btn-primary" id="guardar-edicion-descuento">
+                        Guardar cambios
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
     <script src="../js/categoriadminscript.js"></script>
     <script src="../js/entradascript.js"></script>

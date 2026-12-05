@@ -1,6 +1,7 @@
 const API_URL_EVENTOS = 'http://127.0.0.1:3000/api';
 const elementosEventos = {
     listaEventos: document.getElementById('lista-eventos'),
+    listaDescuentos: document.getElementById('lista-descuentos'),
     buscarEvento: document.getElementById('buscar-evento'),
     filtroEstadoEvento: document.getElementById('filtro-estado-evento'),
     formularioEditarEvento: document.getElementById('form-editar-evento'),
@@ -20,21 +21,24 @@ const elementosEventos = {
     categoriasCrear: document.getElementById('categorias-crear'),
     categoriasEditar: document.getElementById('categorias-editar'),
     descuentosCrear: document.getElementById('descuentos-crear'),
+    descuentosEditar: document.getElementById('descuentos-editar'),
+    formCrearDescuento: document.getElementById('form-crear-descuento'),
+    formEditarDescuento: document.getElementById('form-editar-descuento'),
     confirmarEliminar: document.getElementById('confirmar-eliminar-evento'),
     modalGestionarEntradas: document.getElementById('modalGestionarEntradas'),
-nombreEventoEntradas: document.getElementById('nombre-evento-entradas'),
-recintoEventoEntradas: document.getElementById('recinto-evento-entradas'),
-capacidadRecinto: document.getElementById('capacidad-recinto'),
-totalBoletosAsignados: document.getElementById('total-boletos-asignados'),
-listaZonasEvento: document.getElementById('lista-zonas-evento'),
-capacidadRestante: document.getElementById('capacidad-restante'),
-guardarEntradas: document.getElementById('guardar-entradas'),
-
+    nombreEventoEntradas: document.getElementById('nombre-evento-entradas'),
+    recintoEventoEntradas: document.getElementById('recinto-evento-entradas'),
+    capacidadRecinto: document.getElementById('capacidad-recinto'),
+    totalBoletosAsignados: document.getElementById('total-boletos-asignados'),
+    listaZonasEvento: document.getElementById('lista-zonas-evento'),
+    capacidadRestante: document.getElementById('capacidad-restante'),
+    guardarEntradas: document.getElementById('guardar-entradas')
 };
 
 let idEventoEditar = null;
 let idEventoEliminar = null;
 let eventosAdmin = [];
+let descuentosAdmin = [];
 const claveBorradorCrearEvento = 'borradorCrearEventoAdmin';
 
 function guardarBorradorCrearEvento() {
@@ -115,7 +119,7 @@ function restaurarBorradorCrearEvento() {
     }
 }
 
-// Crear elementos Eventos del DOM
+// Crear elementos del DOM
 function crearElemento(etiqueta, clase, texto) {
     const elemento = document.createElement(etiqueta);
 
@@ -237,7 +241,10 @@ async function crearEventoAdmin(evento) {
             modalCrear.hide();
         }
 
-        await cargarEventosAdmin();
+        await Promise.all([
+            cargarEventosAdmin(),
+            cargarDescuentosEvento()
+        ]);
 
         if (resultado.idEvento && typeof window.gestionarEntradas === 'function') {
             await window.gestionarEntradas(resultado.idEvento);
@@ -288,14 +295,72 @@ async function cargarCategoriasEvento() {
             elementosEventos.categoriasEditar,
             categorias
         );
-         return true;
+        return true;
     } catch (error) {
         console.error('Error al cargar categorías para eventos:', error);
         return true;
     }
 }
 
-// Mostrar descuentos en los formularios de eventos
+// Renderizar tarjetas de descuentos en la sección de administración (igual que categorías)
+function mostrarDescuentosAdmin(descuentos) {
+    const contenedor = elementosEventos.listaDescuentos || document.getElementById('lista-descuentos');
+    if (!contenedor) return;
+
+    contenedor.replaceChildren();
+
+    if (!descuentos || descuentos.length === 0) {
+        contenedor.appendChild(
+            crearElemento('p', 'text-secondary', 'No hay descuentos registrados.')
+        );
+        return;
+    }
+
+    descuentos.forEach(function(desc) {
+        const tarjeta = crearElemento('div', 'categoria-item');
+
+        const encabezado = crearElemento('div', 'categoria-encabezado');
+        const titulo = crearElemento('h5', '', desc.Nombre);
+
+        const acciones = crearElemento('div', 'categoria-acciones');
+
+        const btnEditar = crearElemento('button', 'btn-editar-categoria btn-editar-descuento');
+        btnEditar.type = 'button';
+        btnEditar.title = 'Editar descuento';
+        btnEditar.dataset.id = desc.IDTipoDescuento;
+        btnEditar.appendChild(crearIcono('fa-solid fa-pen'));
+
+        const btnEliminar = crearElemento('button', 'btn-eliminar-categoria btn-eliminar-descuento');
+        btnEliminar.type = 'button';
+        btnEliminar.title = 'Eliminar descuento';
+        btnEliminar.dataset.id = desc.IDTipoDescuento;
+        btnEliminar.dataset.nombre = desc.Nombre;
+        btnEliminar.appendChild(crearIcono('fa-solid fa-trash'));
+
+        acciones.append(btnEditar, btnEliminar);
+        encabezado.append(titulo, acciones);
+
+        const porcentajeTexto = crearElemento(
+            'p',
+            'text-secondary',
+            `Descuento: ${Number(desc.Descuento)}%`
+        );
+
+        const totalEventos = Number(desc.TotalEventos || 0);
+        const contador = crearElemento('span', 'categoria-contador');
+        contador.append(
+            crearIcono('fa-solid fa-calendar-days'),
+            document.createTextNode(
+                `${totalEventos} ${totalEventos === 1 ? 'evento asociado' : 'eventos asociados'}`
+            )
+        );
+
+        tarjeta.append(encabezado, porcentajeTexto, contador);
+        contenedor.appendChild(tarjeta);
+    });
+}
+
+// Mostrar descuentos en los formularios de eventos (checkboxes)
 function mostrarDescuentosFormulario(contenedor, descuentos) {
     if (!contenedor) return;
     contenedor.replaceChildren();
@@ -322,10 +387,11 @@ function mostrarDescuentosFormulario(contenedor, descuentos) {
     });
 }
 
-// Cargar descuentos disponibles para los formularios de eventos
+// Cargar descuentos tanto para la sección de descuentos como para los formularios de eventos
 async function cargarDescuentosEvento() {
     const contCrear = document.getElementById('descuentos-crear');
     const contEditar = document.getElementById('descuentos-editar');
+    const listaDesc = document.getElementById('lista-descuentos');
 
     try {
         const respuesta = await fetch(`${API_URL_EVENTOS}/eventos/descuentos`);
@@ -335,11 +401,18 @@ async function cargarDescuentosEvento() {
             throw new Error(descuentos.mensaje || 'No se pudieron cargar los descuentos.');
         }
 
+        descuentosAdmin = descuentos;
+        mostrarDescuentosAdmin(descuentos);
         mostrarDescuentosFormulario(contCrear, descuentos);
         mostrarDescuentosFormulario(contEditar, descuentos);
         return true;
     } catch (error) {
-        console.error('Error al cargar descuentos para eventos:', error);
+        console.error('Error al cargar descuentos:', error);
+        if (listaDesc) {
+            listaDesc.replaceChildren(
+                crearElemento('p', 'text-danger', 'No se pudieron cargar los descuentos.')
+            );
+        }
         [contCrear, contEditar].forEach(cont => {
             if (cont) {
                 cont.replaceChildren(
@@ -351,7 +424,7 @@ async function cargarDescuentosEvento() {
     }
 }
 
-// Crear nuevos descuentos desde el modal
+// Crear un nuevo descuento desde #modalCrearDescuento
 async function crearNuevoDescuentoAdmin(evento) {
     evento.preventDefault();
 
@@ -388,16 +461,15 @@ async function crearNuevoDescuentoAdmin(evento) {
 
         await cargarDescuentosEvento();
 
-        const nuevoId = String(resultado.idTipoDescuento);
         if (contCrear) {
             contCrear.querySelectorAll('input[name="descuentos"]').forEach(cb => {
-                cb.checked = marcadosCrear.has(cb.value) || cb.value === nuevoId;
+                cb.checked = marcadosCrear.has(cb.value);
             });
             guardarBorradorCrearEvento();
         }
         if (contEditar) {
             contEditar.querySelectorAll('input[name="descuentos"]').forEach(cb => {
-                cb.checked = marcadosEditar.has(cb.value) || cb.value === nuevoId;
+                cb.checked = marcadosEditar.has(cb.value);
             });
         }
 
@@ -411,6 +483,158 @@ async function crearNuevoDescuentoAdmin(evento) {
         alert(resultado.mensaje || 'Descuento creado correctamente.');
     } catch (error) {
         console.error('Error al crear descuento:', error);
+        alert(error.message);
+    }
+}
+
+// Abrir #modalEditarDescuento precargando los datos del descuento seleccionado
+function abrirModalEditarDescuento(idTipoDescuento) {
+    const desc = descuentosAdmin.find(
+        d => Number(d.IDTipoDescuento) === Number(idTipoDescuento)
+    );
+
+    if (!desc) {
+        alert('No se encontró el descuento seleccionado.');
+        return;
+    }
+
+    document.getElementById('editar-id-descuento').value = desc.IDTipoDescuento;
+    document.getElementById('editar-nombre-descuento').value = desc.Nombre;
+    document.getElementById('editar-porcentaje-descuento').value = Number(desc.Descuento);
+
+    const modalEl = document.getElementById('modalEditarDescuento');
+    if (modalEl) {
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+}
+
+// Guardar edición de un descuento existente
+async function actualizarDescuentoAdmin(evento) {
+    evento.preventDefault();
+
+    const idTipoDescuento = Number(document.getElementById('editar-id-descuento').value);
+    const nombre = document.getElementById('editar-nombre-descuento').value.trim();
+    const descuento = Number(document.getElementById('editar-porcentaje-descuento').value);
+    const contCrear = document.getElementById('descuentos-crear');
+    const contEditar = document.getElementById('descuentos-editar');
+
+    try {
+        const marcadosCrear = contCrear
+            ? new Set(
+                Array.from(contCrear.querySelectorAll('input[name="descuentos"]:checked'))
+                    .map(el => el.value)
+            )
+            : new Set();
+
+        const marcadosEditar = contEditar
+            ? new Set(
+                Array.from(contEditar.querySelectorAll('input[name="descuentos"]:checked'))
+                    .map(el => el.value)
+            )
+            : new Set();
+
+        const respuesta = await fetch(
+            `${API_URL_EVENTOS}/eventos/descuentos/${idTipoDescuento}`,
+            {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ Nombre: nombre, Descuento: descuento })
+            }
+        );
+        const resultado = await respuesta.json();
+
+        if (!respuesta.ok) {
+            throw new Error(resultado.mensaje || 'No se pudo actualizar el descuento.');
+        }
+
+        await Promise.all([
+            cargarDescuentosEvento(),
+            cargarEventosAdmin()
+        ]);
+
+        if (contCrear) {
+            contCrear.querySelectorAll('input[name="descuentos"]').forEach(cb => {
+                cb.checked = marcadosCrear.has(cb.value);
+            });
+            guardarBorradorCrearEvento();
+        }
+        if (contEditar) {
+            contEditar.querySelectorAll('input[name="descuentos"]').forEach(cb => {
+                cb.checked = marcadosEditar.has(cb.value);
+            });
+        }
+
+        const modalEl = document.getElementById('modalEditarDescuento');
+        const modal = bootstrap.Modal.getInstance(modalEl);
+        if (modal) {
+            modal.hide();
+        }
+
+        alert(resultado.mensaje || 'Descuento actualizado correctamente.');
+    } catch (error) {
+        console.error('Error al actualizar descuento:', error);
+        alert(error.message);
+    }
+}
+
+// Eliminar un descuento
+async function eliminarDescuentoAdmin(idTipoDescuento, nombre) {
+    const confirmado = confirm(
+        `¿Está seguro de que desea eliminar el descuento "${nombre}"?`
+    );
+
+    if (!confirmado) return;
+
+    const contCrear = document.getElementById('descuentos-crear');
+    const contEditar = document.getElementById('descuentos-editar');
+
+    try {
+        const marcadosCrear = contCrear
+            ? new Set(
+                Array.from(contCrear.querySelectorAll('input[name="descuentos"]:checked'))
+                    .map(el => el.value)
+            )
+            : new Set();
+
+        const marcadosEditar = contEditar
+            ? new Set(
+                Array.from(contEditar.querySelectorAll('input[name="descuentos"]:checked'))
+                    .map(el => el.value)
+            )
+            : new Set();
+
+        const respuesta = await fetch(
+            `${API_URL_EVENTOS}/eventos/descuentos/${idTipoDescuento}`,
+            {
+                method: 'DELETE'
+            }
+        );
+        const resultado = await respuesta.json();
+
+        if (!respuesta.ok) {
+            throw new Error(resultado.mensaje || 'No se pudo eliminar el descuento.');
+        }
+
+        await Promise.all([
+            cargarDescuentosEvento(),
+            cargarEventosAdmin()
+        ]);
+
+        if (contCrear) {
+            contCrear.querySelectorAll('input[name="descuentos"]').forEach(cb => {
+                cb.checked = marcadosCrear.has(cb.value);
+            });
+            guardarBorradorCrearEvento();
+        }
+        if (contEditar) {
+            contEditar.querySelectorAll('input[name="descuentos"]').forEach(cb => {
+                cb.checked = marcadosEditar.has(cb.value);
+            });
+        }
+
+        alert(resultado.mensaje || 'Descuento eliminado correctamente.');
+    } catch (error) {
+        console.error('Error al eliminar descuento:', error);
         alert(error.message);
     }
 }
@@ -462,7 +686,6 @@ async function cargarRecintosEvento() {
         console.error('Error al cargar recintos:', error);
     }
 }
-
 
 // Mostrar eventos en el listado
 function mostrarEventosAdmin(eventos) {
@@ -619,11 +842,12 @@ async function cargarDatosEvento(idEvento) {
                 );
             });
 
-        if (elementosEventos.descuentosEditar) {
+        const contDescuentosEditar = document.getElementById('descuentos-editar');
+        if (contDescuentosEditar) {
             const descuentosSeleccionados = (evento.Descuentos || []).map(
                 desc => Number(desc.IDTipoDescuento)
             );
-            elementosEventos.descuentosEditar
+            contDescuentosEditar
                 .querySelectorAll('input[name="descuentos"]')
                 .forEach(function(checkbox) {
                     checkbox.checked = descuentosSeleccionados.includes(
@@ -650,9 +874,10 @@ async function actualizarEventoAdmin() {
             )
         ).map(checkbox => Number(checkbox.value));
 
-        const descuentos = elementosEventos.descuentosEditar
+        const contDescuentosEditar = document.getElementById('descuentos-editar');
+        const descuentos = contDescuentosEditar
             ? Array.from(
-                elementosEventos.descuentosEditar.querySelectorAll(
+                contDescuentosEditar.querySelectorAll(
                     'input[name="descuentos"]:checked'
                 )
             ).map(checkbox => Number(checkbox.value))
@@ -707,7 +932,10 @@ async function actualizarEventoAdmin() {
             modal.hide();
         }
         idEventoEditar = null;
-        await cargarEventosAdmin();
+        await Promise.all([
+            cargarEventosAdmin(),
+            cargarDescuentosEvento()
+        ]);
     } catch (error) {
         console.error('Error al actualizar evento:', error);
         alert(error.message);
@@ -774,48 +1002,34 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    let modalOrigenDescuento = null;
-
-    // Recordar si el usuario abrió "Nuevo descuento" desde Crear o Editar evento
-    document.querySelectorAll('[data-bs-target="#modalCrearDescuento"]').forEach(btn => {
-        btn.addEventListener('click', () => {
-            if (btn.closest('#modalCrearEvento')) {
-                modalOrigenDescuento = 'modalCrearEvento';
-            } else if (btn.closest('#modalEditarEvento')) {
-                modalOrigenDescuento = 'modalEditarEvento';
-            } else {
-                modalOrigenDescuento = null;
+    // Acciones de la sección de descuentos (editar y eliminar)
+    const listaDescuentos = document.getElementById('lista-descuentos');
+    if (listaDescuentos) {
+        listaDescuentos.addEventListener('click', function(evento) {
+            const btnEditar = evento.target.closest('.btn-editar-descuento');
+            if (btnEditar) {
+                abrirModalEditarDescuento(btnEditar.dataset.id);
+                return;
             }
-        });
-    });
 
-    // Reabrir automáticamente el modal anterior cuando se cierre #modalCrearDescuento
-    const modalCrearDescEl = document.getElementById('modalCrearDescuento');
-    if (modalCrearDescEl) {
-        modalCrearDescEl.addEventListener('hidden.bs.modal', () => {
-            if (modalOrigenDescuento) {
-                const modalAnteriorEl = document.getElementById(modalOrigenDescuento);
-                if (modalAnteriorEl) {
-                    bootstrap.Modal.getOrCreateInstance(modalAnteriorEl).show();
-                }
-                modalOrigenDescuento = null;
+            const btnEliminar = evento.target.closest('.btn-eliminar-descuento');
+            if (btnEliminar) {
+                eliminarDescuentoAdmin(
+                    btnEliminar.dataset.id,
+                    btnEliminar.dataset.nombre
+                );
             }
         });
     }
 
-    // Capturar el envío del formulario de nuevo descuento sin recargar la página
     const formCrearDescuento = document.getElementById('form-crear-descuento');
     if (formCrearDescuento) {
-        elementosEventos.formCrearDescuento = formCrearDescuento;
         formCrearDescuento.addEventListener('submit', crearNuevoDescuentoAdmin);
     }
 
-    // 👇 Esta línea ya existe en tu archivo; pégalo justo arriba de ella:
-    if (elementosEventos.buscarEvento) {
-        elementosEventos.buscarEvento.addEventListener(
-            'input',
-            filtrarEventosAdmin
-        );
+    const formEditarDescuento = document.getElementById('form-editar-descuento');
+    if (formEditarDescuento) {
+        formEditarDescuento.addEventListener('submit', actualizarDescuentoAdmin);
     }
 
     if (elementosEventos.buscarEvento) {

@@ -18,7 +18,7 @@ const obtenerCategorias = async () => {
     return resultado;
 };
 
-//obtener catálogo de descuentos, excluyendo "sin descuento" id = 1)
+// Obtener catálogo de descuentos con conteo de eventos asociados (excluyendo "Sin descuento" ID = 1)
 const obtenerTiposDescuento = async () => {
     const [resultado] = await conexion.query(`
         SELECT
@@ -27,17 +27,65 @@ const obtenerTiposDescuento = async () => {
             td.Descuento,
             ce.NombreRango,
             ce.EdadMinima,
-            ce.EdadMaxima
+            ce.EdadMaxima,
+            COUNT(ed.IDEvento) AS TotalEventos
         FROM TipoDescuento td
         INNER JOIN ConfiguracionEdades ce
             ON td.IdConfiguracionEdades = ce.IDConfiguracionEdades
+        LEFT JOIN EventoxDescuento ed
+            ON td.IDTipoDescuento = ed.IDTipoDescuento
         WHERE td.IDTipoDescuento <> 1
+        GROUP BY
+            td.IDTipoDescuento,
+            td.Nombre,
+            td.Descuento,
+            ce.NombreRango,
+            ce.EdadMinima,
+            ce.EdadMaxima
         ORDER BY td.IDTipoDescuento ASC
     `);
     return resultado;
 };
 
-//crear una nueva promoción o tipo de descuento 
+// Obtener un tipo de descuento por su ID
+const obtenerTipoDescuentoPorId = async (idTipoDescuento) => {
+    const [resultado] = await conexion.query(`
+        SELECT
+            td.IDTipoDescuento,
+            td.Nombre,
+            td.Descuento,
+            ce.NombreRango
+        FROM TipoDescuento td
+        INNER JOIN ConfiguracionEdades ce
+            ON td.IdConfiguracionEdades = ce.IDConfiguracionEdades
+        WHERE td.IDTipoDescuento = ?
+          AND td.IDTipoDescuento <> 1
+    `, [idTipoDescuento]);
+
+    return resultado[0] || null;
+};
+
+// Verificar si ya existe un descuento con el mismo nombre
+const obtenerTipoDescuentoPorNombre = async (nombre, idExcluir = null) => {
+    let consulta = `
+        SELECT IDTipoDescuento, Nombre
+        FROM TipoDescuento
+        WHERE LOWER(TRIM(Nombre)) = LOWER(TRIM(?))
+    `;
+    const parametros = [nombre];
+
+    if (idExcluir !== null) {
+        consulta += ` AND IDTipoDescuento <> ?`;
+        parametros.push(idExcluir);
+    }
+
+    consulta += ` LIMIT 1`;
+
+    const [resultado] = await conexion.query(consulta, parametros);
+    return resultado[0] || null;
+};
+
+// Crear una nueva promoción o tipo de descuento
 const crearTipoDescuento = async (nombre, descuento) => {
     const [rangosGenerales] = await conexion.query(`
         SELECT IDConfiguracionEdades
@@ -66,7 +114,68 @@ const crearTipoDescuento = async (nombre, descuento) => {
     return resultado.insertId;
 };
 
-//obtener un evento específico con sus categorías y descuentos habilitados
+// Actualizar un tipo de descuento existente
+const actualizarTipoDescuento = async (idTipoDescuento, nombre, descuento) => {
+    const [resultado] = await conexion.query(`
+        UPDATE TipoDescuento
+        SET Nombre = ?, Descuento = ?
+        WHERE IDTipoDescuento = ?
+          AND IDTipoDescuento <> 1
+    `, [nombre, descuento, idTipoDescuento]);
+
+    return resultado.affectedRows;
+};
+
+// Eliminar un tipo de descuento si no tiene eventos ni órdenes asociadas
+const eliminarTipoDescuento = async (idTipoDescuento) => {
+    if (Number(idTipoDescuento) === 1) {
+        return {
+            eliminado: false,
+            mensaje: 'No se puede eliminar el tipo de descuento base.'
+        };
+    }
+
+    const [eventos] = await conexion.query(`
+        SELECT COUNT(*) AS Total
+        FROM EventoxDescuento
+        WHERE IDTipoDescuento = ?
+    `, [idTipoDescuento]);
+
+    if (eventos[0].Total > 0) {
+        return {
+            eliminado: false,
+            mensaje: 'No se puede eliminar este descuento porque tiene eventos asociados.'
+        };
+    }
+
+    const [ordenes] = await conexion.query(`
+        SELECT COUNT(*) AS Total
+        FROM DetalleOrden
+        WHERE IDTipoDescuento = ?
+    `, [idTipoDescuento]);
+
+    if (ordenes[0].Total > 0) {
+        return {
+            eliminado: false,
+            mensaje: 'No se puede eliminar este descuento porque ya fue aplicado en órdenes registradas.'
+        };
+    }
+
+    const [resultado] = await conexion.query(`
+        DELETE FROM TipoDescuento
+        WHERE IDTipoDescuento = ?
+          AND IDTipoDescuento <> 1
+    `, [idTipoDescuento]);
+
+    return {
+        eliminado: resultado.affectedRows > 0,
+        mensaje: resultado.affectedRows > 0
+            ? 'Descuento eliminado correctamente.'
+            : 'El descuento no existe.'
+    };
+};
+
+// Obtener un evento específico con sus categorías y descuentos habilitados
 const obtenerEventoPorId = async (idEvento) => {
     const [resultado] = await conexion.query(`
         SELECT *
@@ -103,7 +212,7 @@ const obtenerEventoPorId = async (idEvento) => {
     };
 };
 
-//obtener eventos para el administrador según su estado
+// Obtener eventos para el administrador según su estado
 const obtenerEventosAdmin = async (estado) => {
     await conexion.query(`
         UPDATE evento
@@ -159,7 +268,7 @@ const obtenerEventosAdmin = async (estado) => {
     return resultado;
 };
 
-//obtener descuentos asociados a una lista de eventos 
+// Obtener descuentos asociados a una lista de eventos
 const obtenerDescuentosPorEventos = async (idsEventos) => {
     if (!idsEventos || idsEventos.length === 0) return [];
 
@@ -179,7 +288,7 @@ const obtenerDescuentosPorEventos = async (idsEventos) => {
     return resultado;
 };
 
-//obtener recintos con sus direcciones
+// Obtener recintos con sus direcciones
 const obtenerRecintos = async () => {
     const [resultado] = await conexion.query(`
         SELECT *
@@ -189,7 +298,7 @@ const obtenerRecintos = async () => {
     return resultado;
 };
 
-//crear un evento nuevo
+// Crear un evento nuevo
 const crearEvento = async (datos) => {
     const [resultado] = await conexion.query(`
         INSERT INTO evento (
@@ -227,7 +336,7 @@ const crearEvento = async (datos) => {
     return resultado.insertId;
 };
 
-//asignar categorías a un evento
+// Asignar categorías a un evento
 const asignarCategorias = async (idEvento, categorias) => {
     if (!categorias || categorias.length === 0) {
         return;
@@ -247,7 +356,7 @@ const asignarCategorias = async (idEvento, categorias) => {
     `, [valores]);
 };
 
-//asignar descuentos habilitados a un evento
+// Asignar descuentos habilitados a un evento
 const asignarDescuentos = async (idEvento, descuentos) => {
     if (!descuentos || descuentos.length === 0) {
         return;
@@ -275,7 +384,7 @@ const asignarDescuentos = async (idEvento, descuentos) => {
     `, [valores]);
 };
 
-//obtener las zonas, precios y cupos disponibles de un evento
+// Obtener las zonas, precios y cupos disponibles de un evento
 const obtenerZonasEvento = async (idEvento) => {
     const [resultado] = await conexion.query(`
         SELECT *
@@ -286,7 +395,7 @@ const obtenerZonasEvento = async (idEvento) => {
     return resultado;
 };
 
-//actualizar los datos de un evento
+// Actualizar los datos de un evento
 const actualizarEvento = async (idEvento, datos) => {
     const [resultado] = await conexion.query(`
         UPDATE evento
@@ -323,7 +432,7 @@ const actualizarEvento = async (idEvento, datos) => {
     return resultado;
 };
 
-//reemplazar las categorías de un evento
+// Reemplazar las categorías de un evento
 const actualizarCategorias = async (idEvento, categorias) => {
     await conexion.query(`
         DELETE FROM detallecategoria
@@ -333,7 +442,7 @@ const actualizarCategorias = async (idEvento, categorias) => {
     await asignarCategorias(idEvento, categorias);
 };
 
-//reemplazar los descuentos habilitados de un evento
+// Reemplazar los descuentos habilitados de un evento
 const actualizarDescuentos = async (idEvento, descuentos) => {
     await conexion.query(`
         DELETE FROM EventoxDescuento
@@ -343,7 +452,7 @@ const actualizarDescuentos = async (idEvento, descuentos) => {
     await asignarDescuentos(idEvento, descuentos);
 };
 
-//desactivar un evento
+// Desactivar un evento
 const eliminarEvento = async (idEvento) => {
     const [resultado] = await conexion.query(`
         UPDATE evento
@@ -354,7 +463,7 @@ const eliminarEvento = async (idEvento) => {
     return resultado;
 };
 
-//obtener las zonas y capacidades asignadas a un recinto
+// Obtener las zonas y capacidades asignadas a un recinto
 const obtenerZonasRecinto = async (idRecinto) => {
     const [resultado] = await conexion.query(`
         SELECT
@@ -374,7 +483,11 @@ module.exports = {
     obtenerEventos,
     obtenerCategorias,
     obtenerTiposDescuento,
+    obtenerTipoDescuentoPorId,
+    obtenerTipoDescuentoPorNombre,
     crearTipoDescuento,
+    actualizarTipoDescuento,
+    eliminarTipoDescuento,
     obtenerEventoPorId,
     obtenerRecintos,
     crearEvento,
