@@ -3,6 +3,19 @@ const router = express.Router();
 const verificarToken = require('../servicios/auth');
 const facturasQ = require('../queries/facturasQ');
 
+router.get('/', verificarToken, async (req, res) => {
+    try {
+        const facturas = await facturasQ.obtenerFacturasCliente(req.usuarioId);
+        res.json({ exitoso: true, facturas });
+    } catch (error) {
+        console.error('Error al obtener facturas del cliente:', error);
+        res.status(500).json({
+            exitoso: false,
+            mensaje: 'No se pudieron cargar las facturas'
+        });
+    }
+});
+
 router.get('/:idFactura', verificarToken, async (req, res) => {
     const idFactura = Number(req.params.idFactura);
 
