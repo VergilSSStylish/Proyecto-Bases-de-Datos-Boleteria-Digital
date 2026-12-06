@@ -14,7 +14,7 @@ async function cargarEventos() {
 
         todosLosEventos = await respuesta.json();
 
-        // Carrusel de fondo
+        // carrusel de fondo
         mostrarCarruselFondo(todosLosEventos);
 
         if (document.querySelector('.events-container')) {
@@ -43,12 +43,17 @@ function mostrarEventos(eventos) {
 
     contenedor.replaceChildren();
 
-    if (eventos.length === 0) {
+    const esCartelera = Boolean(document.getElementById('search-input'));
+    const eventosOrdenados = esCartelera
+        ? ordenarEventosPorTitulo(eventos)
+        : eventos;
+
+    if (eventosOrdenados.length === 0) {
         contenedor.textContent = 'No se encontraron eventos.';
         return;
     }
 
-    eventos.forEach(evento => {
+    eventosOrdenados.forEach(evento => {
         const tarjeta = document.createElement('a');
         tarjeta.classList.add('event-card');
 
@@ -127,6 +132,16 @@ function mostrarEventos(eventos) {
     });
 }
 
+function ordenarEventosPorTitulo(eventos) {
+    return [...eventos].sort((a, b) =>
+        String(a.Titulo || '').localeCompare(
+            String(b.Titulo || ''),
+            'es',
+            { sensitivity: 'base' }
+        )
+    );
+}
+
 let intervaloCarruselFondo = null;
 
 function mostrarCarruselFondo(eventos) {
@@ -144,15 +159,39 @@ function mostrarCarruselFondo(eventos) {
         ? '../'
         : '';
 
-    const rutaImagen = rutaBase + 'assets/poster prueba.jpg';
+    const rutaAlternativa = rutaBase + 'assets/poster prueba.jpg';
+    const eventosOrdenCarrusel = ordenarEventosPorTitulo(eventos);
+    const eventosCarrusel = [...eventosOrdenCarrusel];
 
-    // Tres imágenes visibles y una copia
-    for (let i = 0; i < 4; i++) {
-        const img = document.createElement('img');
-        img.src = rutaImagen;
-        img.alt = '';
-        track.appendChild(img);
+    while (eventosCarrusel.length > 0 && eventosCarrusel.length < 3) {
+        eventosCarrusel.push(
+            eventosOrdenCarrusel[
+                eventosCarrusel.length % eventosOrdenCarrusel.length
+            ]
+        );
     }
+
+    if (eventosOrdenCarrusel.length > 3) {
+        eventosCarrusel.push(...eventosOrdenCarrusel.slice(0, 3));
+    }
+
+    track.style.transition = 'none';
+    track.style.transform = 'translateX(0)';
+
+    eventosCarrusel.forEach(evento => {
+        const img = document.createElement('img');
+        img.src = evento.RutaImagen
+            ? rutaBase + evento.RutaImagen
+            : rutaAlternativa;
+        img.alt = '';
+        img.onerror = () => {
+            img.onerror = null;
+            img.src = rutaAlternativa;
+        };
+        track.appendChild(img);
+    });
+
+    if (eventosOrdenCarrusel.length <= 3) return;
 
     let posicion = 0;
 
@@ -162,7 +201,7 @@ function mostrarCarruselFondo(eventos) {
         track.style.transition = 'transform 1s ease';
         track.style.transform = `translateX(-${posicion * 33.333}%)`;
 
-        if (posicion === 1) {
+        if (posicion === eventosOrdenCarrusel.length) {
             setTimeout(() => {
                 track.style.transition = 'none';
                 track.style.transform = 'translateX(0)';

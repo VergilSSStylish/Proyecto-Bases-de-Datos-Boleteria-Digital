@@ -407,11 +407,21 @@ function mostrarRankingEventos(eventos) {
 
         const imagen = document.createElement('img');
         imagen.className = 'ranking-imagen';
-        imagen.src = '../assets/poster%20prueba.jpg';
+        const imagenPredeterminada = '../assets/poster%20prueba.jpg';
+        let mostrandoImagenPredeterminada = !evento.RutaImagen;
+        imagen.src = mostrandoImagenPredeterminada
+            ? imagenPredeterminada
+            : resolverRutaImagen(evento.RutaImagen);
         imagen.alt = evento.NombreEvento;
 
         imagen.onerror = () => {
-            imagen.style.display = 'none';
+            if (mostrandoImagenPredeterminada) {
+                imagen.style.display = 'none';
+                return;
+            }
+
+            mostrandoImagenPredeterminada = true;
+            imagen.src = imagenPredeterminada;
         };
 
         const informacion = document.createElement('div');
@@ -433,6 +443,14 @@ function mostrarRankingEventos(eventos) {
 
         contenedor.appendChild(tarjeta);
     });
+}
+
+function resolverRutaImagen(rutaImagen) {
+    if (/^(https?:|data:)/i.test(rutaImagen) || rutaImagen.startsWith('/')) {
+        return rutaImagen;
+    }
+
+    return `../${rutaImagen}`;
 }
 
 

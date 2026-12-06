@@ -131,6 +131,7 @@ async function obtenerEventosMasVendidos() {//actualizar la vista pq no la pude 
         SELECT
             E.IDEvento,
             E.Titulo AS NombreEvento,
+            E.RutaImagen,
             COUNT(DISTINCT B.IDBoleto) AS TotalBoletosVendidos
         FROM Evento E
         INNER JOIN Boletos B
@@ -143,7 +144,7 @@ async function obtenerEventosMasVendidos() {//actualizar la vista pq no la pude 
             ON B.IDEstadoBoleto = EB.IDEstadoBoleto
         WHERE O.IDEstadoOrden = 2
           AND EB.NombreEstado = 'Vendido'
-        GROUP BY E.IDEvento, E.Titulo
+        GROUP BY E.IDEvento, E.Titulo, E.RutaImagen
         ORDER BY TotalBoletosVendidos DESC, E.IDEvento ASC
         LIMIT 10
     `);

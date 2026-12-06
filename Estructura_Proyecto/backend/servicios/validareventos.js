@@ -1,7 +1,7 @@
  
 const eventosQueries = require('../queries/eventosQ');
  
-const validarEvento = async (datos, fechaGuardada = null) => {
+const validarEvento = async (datos, fechaGuardada = null, idEventoExcluir = null) => {
     let {
         Titulo,
         Descripcion,
@@ -10,6 +10,7 @@ const validarEvento = async (datos, fechaGuardada = null) => {
         Fecha,
         HoraInicio,
         HoraFin,
+        HoraIngreso,
         IDRecinto,
         codVestimenta,
         PermiteAcompanante,
@@ -25,6 +26,7 @@ const validarEvento = async (datos, fechaGuardada = null) => {
         !Fecha ||
         !HoraInicio ||
         !HoraFin ||
+        !HoraIngreso ||
         !IDRecinto ||
         !RestriccionXEdad ||
         Estado === undefined || Estado === null || Estado === ''
@@ -78,13 +80,16 @@ const formatoHora = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
  
 const horaInicio = HoraInicio?.slice(0, 5);
 const horaFin = HoraFin?.slice(0, 5);
+const horaIngreso = HoraIngreso?.slice(0, 5);
  
 if (
     !formatoHora.test(HoraInicio) ||
     !formatoHora.test(HoraFin) ||
-    horaFin <= horaInicio
+    !formatoHora.test(HoraIngreso) ||
+    horaFin <= horaInicio ||
+    horaIngreso > horaInicio
 ) {
-    return 'Los horarios no son válidos. La hora final debe ser posterior a la inicial.';
+    return 'Los horarios no son válidos. La apertura debe ser antes o a la hora de inicio y la hora final posterior.';
 }
  
     // Validar recinto
@@ -100,6 +105,18 @@ if (
         return 'El recinto seleccionado no existe.';
     }
  
+    const eventoEnHorario = await eventosQueries.obtenerEventoEnHorarioRecinto({
+        Fecha,
+        HoraIngreso: horaIngreso,
+        HoraFin: horaFin,
+        IDRecinto: idRecinto,
+        IDEventoExcluir: idEventoExcluir
+    });
+
+    if (eventoEnHorario) {
+        return 'El recinto ya tiene otro evento reservado en ese horario, considerando la apertura de puertas y una hora después de su finalización.';
+    }
+
     // Validar categorías
     if (!Array.isArray(Categorias) || Categorias.length === 0) {
         return 'Debes seleccionar al menos una categoría.';
@@ -156,6 +173,7 @@ if (
             Fecha,
             HoraInicio,
             HoraFin,
+            HoraIngreso: horaIngreso,
             IDRecinto: idRecinto,
             codVestimenta: codVestimenta?.trim() || null,
             PermiteAcompanante: Number(PermiteAcompanante),

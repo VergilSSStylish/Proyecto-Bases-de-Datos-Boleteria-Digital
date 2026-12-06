@@ -298,6 +298,46 @@ const obtenerRecintos = async () => {
     return resultado;
 };
 
+// Buscar eventos cuyo horario reservado se cruce con el horario propuesto.
+const obtenerEventoEnHorarioRecinto = async ({
+    Fecha,
+    HoraIngreso,
+    HoraFin,
+    IDRecinto,
+    IDEventoExcluir = null
+}) => {
+    let consulta = `
+        SELECT IDEvento, Titulo
+        FROM evento
+        WHERE IDRecinto = ?
+          AND Fecha BETWEEN DATE_SUB(?, INTERVAL 1 DAY)
+                        AND DATE_ADD(?, INTERVAL 1 DAY)
+          AND TIMESTAMP(Fecha, HoraIngreso) <
+              DATE_ADD(TIMESTAMP(?, ?), INTERVAL 1 HOUR)
+          AND DATE_ADD(TIMESTAMP(Fecha, HoraFin), INTERVAL 1 HOUR) >
+              TIMESTAMP(?, ?)
+    `;
+    const parametros = [
+        IDRecinto,
+        Fecha,
+        Fecha,
+        Fecha,
+        HoraFin,
+        Fecha,
+        HoraIngreso
+    ];
+
+    if (IDEventoExcluir !== null) {
+        consulta += ` AND IDEvento <> ?`;
+        parametros.push(IDEventoExcluir);
+    }
+
+    consulta += ` LIMIT 1`;
+
+    const [resultado] = await conexion.query(consulta, parametros);
+    return resultado[0] || null;
+};
+
 // Crear un evento nuevo
 const crearEvento = async (datos) => {
     const [resultado] = await conexion.query(`
@@ -309,6 +349,7 @@ const crearEvento = async (datos) => {
             Fecha,
             HoraInicio,
             HoraFin,
+            HoraIngreso,
             IDRecinto,
             codVestimenta,
             RutaImagen,
@@ -316,7 +357,7 @@ const crearEvento = async (datos) => {
             MaxAcompanantes,
             TipoImporte
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `, [
         datos.Titulo,
         datos.Descripcion,
@@ -325,6 +366,7 @@ const crearEvento = async (datos) => {
         datos.Fecha,
         datos.HoraInicio,
         datos.HoraFin,
+        datos.HoraIngreso,
         datos.IDRecinto,
         datos.codVestimenta,
         datos.RutaImagen,
@@ -407,6 +449,7 @@ const actualizarEvento = async (idEvento, datos) => {
             Fecha = COALESCE(?, Fecha),
             HoraInicio = COALESCE(?, HoraInicio),
             HoraFin = COALESCE(?, HoraFin),
+            HoraIngreso = COALESCE(?, HoraIngreso),
             IDRecinto = COALESCE(?, IDRecinto),
             codVestimenta = COALESCE(?, codVestimenta),
             RutaImagen = COALESCE(?, RutaImagen),
@@ -421,6 +464,7 @@ const actualizarEvento = async (idEvento, datos) => {
         datos.Fecha ?? null,
         datos.HoraInicio ?? null,
         datos.HoraFin ?? null,
+        datos.HoraIngreso ?? null,
         datos.IDRecinto ?? null,
         datos.codVestimenta ?? null,
         datos.RutaImagen ?? null,
@@ -490,6 +534,7 @@ module.exports = {
     eliminarTipoDescuento,
     obtenerEventoPorId,
     obtenerRecintos,
+    obtenerEventoEnHorarioRecinto,
     crearEvento,
     asignarCategorias,
     asignarDescuentos,

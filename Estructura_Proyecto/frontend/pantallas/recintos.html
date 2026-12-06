@@ -233,10 +233,10 @@
 
                         <div class="mb-3">
                             <label class="form-label" for="crear-imagen-direccion">
-                                Imagen de la dirección (opcional)
+                                Imagen del recinto (opcional)
                             </label>
                             <input type="file" class="form-control" id="crear-imagen-direccion"
-                                accept="image/*">
+                                accept=".jpg,.jpeg,.png">
                         </div>
 
                         <p class="recinto-nota">
@@ -339,10 +339,10 @@
 
                         <div class="mb-3">
                             <label class="form-label" for="editar-imagen-direccion">
-                                Cambiar imagen de la dirección
+                                Cambiar imagen del recinto
                             </label>
                             <input type="file" class="form-control" id="editar-imagen-direccion"
-                                accept="image/*">
+                                accept=".jpg,.jpeg,.png">
                         </div>
 
                         <p class="recinto-nota">
@@ -431,21 +431,15 @@
 
                     <hr>
 
-                    <!-- para agregar una zona del catalogo al recinto (quitar capacidad) -->
+                    <!-- para agregar una zona del catálogo al recinto -->
                     <h6 class="mb-3">Agregar zona al recinto</h6>
 
                     <div class="row align-items-end">
-                        <div class="col-md-5 mb-3">
+                        <div class="col-md-9 mb-3">
                             <label class="form-label" for="seleccionar-zona">Zona</label>
                             <select class="form-select" id="seleccionar-zona">
                                 <option value="" selected disabled>No hay zonas disponibles</option>
                             </select>
-                        </div>
-
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label" for="nueva-capacidad-zona">Capacidad</label>
-                            <input type="number" class="form-control" id="nueva-capacidad-zona"
-                                min="0" step="1">
                         </div>
 
                         <div class="col-md-3 mb-3">
@@ -459,7 +453,8 @@
 
                     <p class="recinto-nota">
                         <i class="fa-solid fa-circle-info"></i>
-                        La suma de las capacidades asignadas no puede superar la capacidad total del recinto.
+                        Al agregar una zona, su capacidad inicia en 0. Edítala en la lista de zonas asignadas y guarda los cambios.
+                        La suma de capacidades no puede superar la capacidad total del recinto.
                     </p>
 
                     <p class="recinto-nota">
@@ -575,12 +570,6 @@
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label" for="crear-imagen-zona">Imagen de la zona</label>
-                            <input type="file" class="form-control" id="crear-imagen-zona"
-                                accept="image/*">
-                        </div>
-
-                        <div class="mb-3">
                             <label class="form-label" for="crear-estado-zona">Estado</label>
                             <select class="form-select" id="crear-estado-zona">
                                 <option value="1">Activo</option>
@@ -632,12 +621,6 @@
                             <label class="form-label" for="editar-detalles-zona">Detalles</label>
                             <textarea class="form-control" id="editar-detalles-zona"
                                 maxlength="200" rows="3">Asientos preferenciales cercanos al escenario</textarea>
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label" for="editar-imagen-zona">Cambiar imagen</label>
-                            <input type="file" class="form-control" id="editar-imagen-zona"
-                                accept="image/*">
                         </div>
 
                         <div class="mb-3">

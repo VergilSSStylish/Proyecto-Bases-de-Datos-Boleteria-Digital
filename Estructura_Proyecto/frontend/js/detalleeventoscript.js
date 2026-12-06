@@ -94,6 +94,31 @@ function mostrarDetalleEvento(evento) {
             imagen.src = '../assets/poster prueba.jpg';
         };
     }
+
+    const contenedorImagenRecinto = document.getElementById(
+        'detail-venue-image-container'
+    );
+    const imagenRecinto = document.getElementById('detail-venue-img');
+
+    if (evento.RutaImagenRecinto) {
+        imagenRecinto.src = resolverRutaImagen(evento.RutaImagenRecinto);
+        imagenRecinto.alt = `Recinto ${evento.NombreRecinto || ''}`.trim();
+        contenedorImagenRecinto.hidden = false;
+        imagenRecinto.onerror = () => {
+            contenedorImagenRecinto.hidden = true;
+        };
+    } else {
+        contenedorImagenRecinto.hidden = true;
+        imagenRecinto.removeAttribute('src');
+    }
+}
+
+function resolverRutaImagen(rutaImagen) {
+    if (/^(https?:|data:)/i.test(rutaImagen) || rutaImagen.startsWith('/')) {
+        return rutaImagen;
+    }
+
+    return `../${rutaImagen}`;
 }
 
 function formatearFechaEvento(fecha) {

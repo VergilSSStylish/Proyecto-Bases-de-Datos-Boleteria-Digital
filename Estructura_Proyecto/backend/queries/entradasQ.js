@@ -12,7 +12,7 @@ const obtenerEntradas = async (idEvento) => {
             EZP.Precio 
         FROM Evento E
         INNER JOIN EventoxZonaPrecio EZP ON E.IDEvento = EZP.IDEvento
-        INNER JOIN ZonasRecinto ZR ON EZP.IDZonasRecinto = ZR.IDZonasRecinto 
+        INNER JOIN ZonasRecinto ZR ON EZP.IDZonasRecinto = ZR.IDZonasRecinto
         WHERE E.IDEvento = ?
           AND E.Estado = 1
           AND ZR.Estado = 1

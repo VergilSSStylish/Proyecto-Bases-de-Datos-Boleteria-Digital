@@ -223,3 +223,47 @@ CREATE TABLE EventoxDescuento (
         UNIQUE (IDEvento, IDTipoDescuento)
 ) ENGINE=InnoDB; ```
 
+
+
+Para vaciar la población anterior
+```sql
+use proyecto_basededatos;
+SET FOREIGN_KEY_CHECKS = 0;
+
+TRUNCATE TABLE asignacioncapacidad;
+TRUNCATE TABLE boletos;
+TRUNCATE TABLE carrito;
+TRUNCATE TABLE categoriaeventos;
+TRUNCATE TABLE compradortaquilla;
+TRUNCATE TABLE configuracionedades;
+TRUNCATE TABLE configuracionsar;
+TRUNCATE TABLE departamentos;
+TRUNCATE TABLE detallecategoria;
+TRUNCATE TABLE detallefactura;
+TRUNCATE TABLE detalleorden;
+TRUNCATE TABLE detallepago;
+TRUNCATE TABLE devoluciones;
+TRUNCATE TABLE direccion;
+TRUNCATE TABLE empresa;
+TRUNCATE TABLE estadoboleto;
+TRUNCATE TABLE estadoorden;
+TRUNCATE TABLE evento;
+TRUNCATE TABLE eventoxdescuento;
+TRUNCATE TABLE eventoxzonaprecio;
+TRUNCATE TABLE factura;
+TRUNCATE TABLE metodopago;
+TRUNCATE TABLE municipio;
+TRUNCATE TABLE orden;
+TRUNCATE TABLE pago;
+TRUNCATE TABLE recinto;
+TRUNCATE TABLE reserva;
+TRUNCATE TABLE sucursal;
+TRUNCATE TABLE tarjeta;
+TRUNCATE TABLE tipodescuento;
+TRUNCATE TABLE tipostarjetas;
+TRUNCATE TABLE tipousuario;
+TRUNCATE TABLE usuario;
+TRUNCATE TABLE zonasrecinto;
+
+SET FOREIGN_KEY_CHECKS = 1;
+```

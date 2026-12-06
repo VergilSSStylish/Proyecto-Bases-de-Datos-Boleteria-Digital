@@ -84,13 +84,15 @@ const crearRecinto = async (datos) => {
                 Colonia,
                 Calle,
                 Referencia,
+                RutaImagen,
                 IDMunicipio
             )
-            VALUES (?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?)
         `, [
             datos.Colonia,
             datos.Calle,
             datos.Referencia,
+            datos.RutaImagen || null,
             datos.IDMunicipio
         ]);
         const idDireccion = direccion.insertId;
@@ -149,12 +151,14 @@ const actualizarRecinto = async (idRecinto, datos) => {
                 Colonia = ?,
                 Calle = ?,
                 Referencia = ?,
+                RutaImagen = COALESCE(?, RutaImagen),
                 IDMunicipio = ?
             WHERE IDDireccion = ?
         `, [
             datos.Colonia,
             datos.Calle,
             datos.Referencia,
+            datos.RutaImagen || null,
             datos.IDMunicipio,
             idDireccion
         ]);
@@ -214,7 +218,15 @@ const obtenerZonasRecinto = async (idRecinto) => {
             AC.IDZonasRecinto,
             AC.CapacidadAsignada,
             ZR.NombreZona,
-            ZR.Detalles
+            ZR.Detalles,
+            EXISTS (
+                SELECT 1
+                FROM Evento E
+                INNER JOIN EventoxZonaPrecio EZP
+                    ON EZP.IDEvento = E.IDEvento
+                WHERE E.IDRecinto = AC.IDRecinto
+                  AND EZP.IDZonasRecinto = AC.IDZonasRecinto
+            ) AS TieneEventos
         FROM asignacioncapacidad AC
         INNER JOIN zonasrecinto ZR
             ON AC.IDZonasRecinto = ZR.IDZonasRecinto
@@ -228,6 +240,19 @@ const obtenerZonasRecinto = async (idRecinto) => {
 
 
 const asignarZonaRecinto = async (idRecinto, idZona, capacidadAsignada) => {
+    if (
+        !Number.isInteger(Number(idRecinto)) ||
+        Number(idRecinto) <= 0 ||
+        !Number.isInteger(Number(idZona)) ||
+        Number(idZona) <= 0 ||
+        !Number.isInteger(Number(capacidadAsignada)) ||
+        Number(capacidadAsignada) < 0
+    ) {
+        const error = new Error('Los datos de la asignación no son válidos.');
+        error.statusCode = 400;
+        throw error;
+    }
+
     const conexionBD = await conexion.getConnection();
 
     try {
@@ -241,7 +266,9 @@ const asignarZonaRecinto = async (idRecinto, idZona, capacidadAsignada) => {
         `, [idRecinto]);
 
         if (recintos.length === 0) {
-            throw new Error('El recinto no existe.');
+            const error = new Error('El recinto no existe.');
+            error.statusCode = 404;
+            throw error;
         }
 
         const [zonas] = await conexionBD.query(`
@@ -251,7 +278,9 @@ const asignarZonaRecinto = async (idRecinto, idZona, capacidadAsignada) => {
         `, [idZona]);
 
         if (zonas.length === 0) {
-            throw new Error('La zona no existe o está inactiva.');
+            const error = new Error('La zona no existe o está inactiva.');
+            error.statusCode = 400;
+            throw error;
         }
 
         const [asignaciones] = await conexionBD.query(`
@@ -270,7 +299,9 @@ const asignarZonaRecinto = async (idRecinto, idZona, capacidadAsignada) => {
             `, [idRecinto, idZona]);
 
             if (duplicada.length > 0) {
-                throw new Error('Esta zona ya está asignada al recinto.');
+                const error = new Error('Esta zona ya está asignada al recinto.');
+                error.statusCode = 409;
+                throw error;
             }
         }
 
@@ -309,6 +340,58 @@ const asignarZonaRecinto = async (idRecinto, idZona, capacidadAsignada) => {
         conexionBD.release();
     }
 };
+
+const eliminarZonaRecinto = async (idRecinto, idZona) => {
+    const conexionBD = await conexion.getConnection();
+
+    try {
+        await conexionBD.beginTransaction();
+
+        const [asignaciones] = await conexionBD.query(`
+            SELECT IDAsignacion
+            FROM AsignacionCapacidad
+            WHERE IDRecinto = ? AND IDZonasRecinto = ?
+            FOR UPDATE
+        `, [idRecinto, idZona]);
+
+        if (asignaciones.length === 0) {
+            const error = new Error('La zona no está asignada a este recinto.');
+            error.statusCode = 404;
+            throw error;
+        }
+
+        const [eventos] = await conexionBD.query(`
+            SELECT E.Titulo
+            FROM Evento E
+            INNER JOIN EventoxZonaPrecio EZP
+                ON EZP.IDEvento = E.IDEvento
+            WHERE E.IDRecinto = ?
+              AND EZP.IDZonasRecinto = ?
+            LIMIT 1
+        `, [idRecinto, idZona]);
+
+        if (eventos.length > 0) {
+            const error = new Error(
+                `No se puede quitar la zona porque está configurada en el evento "${eventos[0].Titulo}".`
+            );
+            error.statusCode = 409;
+            throw error;
+        }
+
+        await conexionBD.query(`
+            DELETE FROM AsignacionCapacidad
+            WHERE IDRecinto = ? AND IDZonasRecinto = ?
+        `, [idRecinto, idZona]);
+
+        await conexionBD.commit();
+    } catch (error) {
+        await conexionBD.rollback();
+        throw error;
+    } finally {
+        conexionBD.release();
+    }
+};
+
 const actualizarCapacidadesZonasRecinto = async (idRecinto, asignaciones) => {
     const conexionBD = await conexion.getConnection();
 
@@ -382,5 +465,7 @@ module.exports = {
     actualizarRecinto,
     obtenerZonasDisponibles,
 obtenerZonasRecinto,
-    asignarZonaRecinto, actualizarCapacidadesZonasRecinto
+    asignarZonaRecinto,
+    eliminarZonaRecinto,
+    actualizarCapacidadesZonasRecinto
 };

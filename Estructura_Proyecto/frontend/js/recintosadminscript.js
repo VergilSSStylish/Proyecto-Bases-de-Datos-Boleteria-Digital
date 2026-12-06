@@ -6,6 +6,8 @@ const API_MUNICIPIOS = `${API_RECINTOS}/municipios`;
 const listaRecintos = document.getElementById('lista-recintos');
 const buscarRecinto = document.getElementById('buscar-recinto');
 const filtroEstado = document.getElementById('filtro-estado');
+const imagenCrearRecinto = document.getElementById('crear-imagen-direccion');
+const imagenEditarRecinto = document.getElementById('editar-imagen-direccion');
 
 
 const departamentoCrear = document.getElementById('crear-departamento');
@@ -17,7 +19,6 @@ const capacidadTotalZonas = document.getElementById('capacidad-total-zonas');
 const capacidadRestanteRecinto = document.getElementById('capacidad-restante-recinto');
 const listaZonasRecinto = document.getElementById('lista-zonas-recinto');
 const seleccionarZona = document.getElementById('seleccionar-zona');
-const nuevaCapacidadZona = document.getElementById('nueva-capacidad-zona');
 const botonAgregarZona = document.getElementById('agregar-zona-recinto');
 let recintosFiltrados = [];
 let idRecintoGestionar = null;
@@ -241,15 +242,20 @@ botonGuardarRecinto.addEventListener('click', async () => {
         Referencia: document.getElementById('crear-referencia').value.trim()
     };
 
+    const formulario = new FormData();
+    formulario.append('datos', JSON.stringify(datos));
+
+    const imagen = imagenCrearRecinto.files[0];
+    if (imagen) {
+        formulario.append('imagen', imagen);
+    }
+
     try {
         botonGuardarRecinto.disabled = true;
 
         const respuesta = await fetch(API_RECINTOS, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(datos)
+            body: formulario
         });
 
         const resultado = await respuesta.json();
@@ -299,6 +305,7 @@ async function abrirEditarRecinto(idRecinto) {
     document.getElementById('editar-colonia').value = recinto.Colonia || '';
     document.getElementById('editar-calle').value = recinto.Calle || '';
     document.getElementById('editar-referencia').value = recinto.Referencia || '';
+    imagenEditarRecinto.value = '';
 
     departamentoEditar.value = recinto.IDDpto;
 
@@ -334,15 +341,20 @@ botonGuardarEdicion.addEventListener('click', async () => {
         Referencia: document.getElementById('editar-referencia').value.trim()
     };
 
+    const formulario = new FormData();
+    formulario.append('datos', JSON.stringify(datos));
+
+    const imagen = imagenEditarRecinto.files[0];
+    if (imagen) {
+        formulario.append('imagen', imagen);
+    }
+
     try {
         botonGuardarEdicion.disabled = true;
 
         const respuesta = await fetch(`${API_RECINTOS}/${idRecintoEditar}`, {
             method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(datos)
+            body: formulario
         });
 
         const resultado = await respuesta.json();
@@ -357,6 +369,7 @@ botonGuardarEdicion.addEventListener('click', async () => {
             document.getElementById('modalEditarRecinto')
         ).hide();
 
+        imagenEditarRecinto.value = '';
         idRecintoEditar = null;
 
         await cargarRecintos();
@@ -405,6 +418,12 @@ async function gestionarZonas(idRecinto) {
 
         const zonas = await respuestaZonas.json();
         const asignadas = await respuestaAsignadas.json();
+        const idsAsignadas = new Set(
+            asignadas.map(zona => Number(zona.IDZonasRecinto))
+        );
+        const zonasPorAsignar = zonas.filter(
+            zona => !idsAsignadas.has(Number(zona.IDZonasRecinto))
+        );
 
         listaZonasRecinto.replaceChildren();
 
@@ -434,9 +453,54 @@ async function gestionarZonas(idRecinto) {
                 celdaCapacidad.appendChild(inputCapacidad);
 
                 const celdaAcciones = document.createElement('td');
-                celdaAcciones.innerHTML = `
-                    <span class="text-secondary">Asignada</span>
-                `;
+                const botonEliminar = document.createElement('button');
+                botonEliminar.type = 'button';
+                botonEliminar.className = 'btn btn-outline-danger btn-sm';
+                botonEliminar.innerHTML = '<i class="fa-solid fa-trash"></i> Quitar';
+                botonEliminar.setAttribute(
+                    'aria-label',
+                    `Quitar ${zona.NombreZona} del recinto`
+                );
+
+                if (Number(zona.TieneEventos) === 1) {
+                    botonEliminar.disabled = true;
+                    botonEliminar.title =
+                        'No se puede quitar: la zona está configurada en un evento.';
+                } else {
+                    botonEliminar.addEventListener('click', async () => {
+                        const confirmado = window.confirm(
+                            `¿Quitar la zona "${zona.NombreZona}" de este recinto?`
+                        );
+                        if (!confirmado) return;
+
+                        botonEliminar.disabled = true;
+
+                        try {
+                            const respuesta = await fetch(
+                                `${API_RECINTOS}/${idRecintoGestionar}/zonas/${zona.IDZonasRecinto}`,
+                                { method: 'DELETE' }
+                            );
+                            const resultado = await respuesta.json();
+
+                            if (!respuesta.ok) {
+                                throw new Error(
+                                    resultado.mensaje ||
+                                    'No se pudo quitar la zona del recinto.'
+                                );
+                            }
+
+                            alert(resultado.mensaje);
+                            await cargarRecintos();
+                            await gestionarZonas(idRecintoGestionar);
+                        } catch (error) {
+                            console.error('Error al quitar zona del recinto:', error);
+                            alert(error.message);
+                            botonEliminar.disabled = false;
+                        }
+                    });
+                }
+
+                celdaAcciones.appendChild(botonEliminar);
 
                 fila.append(
                     celdaNombre,
@@ -452,17 +516,21 @@ async function gestionarZonas(idRecinto) {
 
         const opcionInicial = document.createElement('option');
         opcionInicial.value = '';
-        opcionInicial.textContent = 'Seleccione una zona';
+        opcionInicial.textContent = zonasPorAsignar.length > 0
+            ? 'Seleccione una zona'
+            : 'No hay zonas disponibles para asignar';
+        opcionInicial.disabled = true;
+        opcionInicial.selected = true;
         seleccionarZona.appendChild(opcionInicial);
 
-        zonas.forEach(zona => {
+        zonasPorAsignar.forEach(zona => {
             const opcion = document.createElement('option');
             opcion.value = zona.IDZonasRecinto;
             opcion.textContent = zona.NombreZona;
             seleccionarZona.appendChild(opcion);
         });
 
-        botonAgregarZona.disabled = zonas.length === 0;
+        botonAgregarZona.disabled = zonasPorAsignar.length === 0;
 
         const capacidadAsignada = asignadas.reduce(
             (total, zona) => total + Number(zona.CapacidadAsignada),
@@ -509,24 +577,17 @@ seleccionarZona.addEventListener('change', () => {
     validarAgregarZona();
 });
 
-seleccionarZona.addEventListener('change', validarAgregarZona);
-nuevaCapacidadZona.addEventListener('input', validarAgregarZona);
-
 function validarAgregarZona() {
-    const idZona = seleccionarZona.value;
-    const capacidad = Number(nuevaCapacidadZona.value);
+    const idZona = Number(seleccionarZona.value);
 
     botonAgregarZona.disabled =
         !idZona ||
-        !Number.isInteger(capacidad) ||
-        capacidad <= 0 ||
         !idRecintoGestionar;
 }
 
 botonAgregarZona.addEventListener('click', async () => {
     const datos = {
-        IDZonasRecinto: Number(seleccionarZona.value),
-        CapacidadAsignada: Number(nuevaCapacidadZona.value)
+        IDZonasRecinto: Number(seleccionarZona.value)
     };
 
     try {
@@ -550,8 +611,6 @@ botonAgregarZona.addEventListener('click', async () => {
         }
 
         alert(resultado.mensaje);
-
-        nuevaCapacidadZona.value = '';
 
         await gestionarZonas(idRecintoGestionar);
         await cargarRecintos();

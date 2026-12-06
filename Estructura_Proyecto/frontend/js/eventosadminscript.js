@@ -199,6 +199,7 @@ async function crearEventoAdmin(evento) {
             Fecha: document.getElementById('crear-fecha').value,
             HoraInicio: document.getElementById('crear-hora-inicio').value,
             HoraFin: document.getElementById('crear-hora-fin').value,
+            HoraIngreso: document.getElementById('crear-hora-ingreso').value,
             IDRecinto: Number(document.getElementById('crear-recinto').value),
             codVestimenta: document.getElementById('crear-vestimenta').value,
             PermiteAcompanante: permiteAcompanante ? 1 : 0,
@@ -820,6 +821,8 @@ async function cargarDatosEvento(idEvento) {
         elementosEventos.fechaEditar.value = evento.Fecha?.split('T')[0] ?? '';
         elementosEventos.horaInicioEditar.value = evento.HoraInicio ?? '';
         elementosEventos.horaFinEditar.value = evento.HoraFin ?? '';
+        document.getElementById('editar-hora-ingreso').value =
+            evento.HoraIngreso?.slice(0, 5) ?? '';
         elementosEventos.edadEditar.value = evento.RestriccionXEdad ?? '';
         elementosEventos.vestimentaEditar.value = evento.codVestimenta ?? '';
         elementosEventos.estadoEditar.value =
@@ -891,6 +894,7 @@ async function actualizarEventoAdmin() {
             Fecha: elementosEventos.fechaEditar.value,
             HoraInicio: elementosEventos.horaInicioEditar.value,
             HoraFin: elementosEventos.horaFinEditar.value,
+            HoraIngreso: document.getElementById('editar-hora-ingreso').value,
             IDRecinto: Number(
                 document.getElementById('editar-recinto').value
             ),

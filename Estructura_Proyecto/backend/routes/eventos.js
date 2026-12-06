@@ -2,44 +2,92 @@ const express = require('express');
 const router = express.Router();
 const eventosQueries = require('../queries/eventosQ');
 const validareventos = require('../servicios/validareventos');
-const cargaImagenes = require('multer');
+const multer = require('multer');
+const fs = require('fs').promises;
 const ruta = require('path');
-const { randomUUID: generarID } = require('crypto');
+const { createHash } = require('crypto');
 
-// ubicacion de las imagenes
 const carpetaImagenes = ruta.join(
     __dirname, '../../frontend/assets'
 );
+const extensionesImagenEvento = new Set(['.jpg', '.jpeg', '.png']);
+const patronImagenEventoGenerada =
+    /^evento-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|jpeg|png)$/i;
 
-// almacenamiento de las imagenes
-const almacenamiento = cargaImagenes.diskStorage({
-    destination: (req, file, cb) => {
-        cb(null, carpetaImagenes);
-    },
-    filename: (req, file, cb) => {
-        const extension = ruta.extname(file.originalname).toLowerCase();
-        cb(null, 'evento-' + generarID() + extension);
-    }
-});
-
-// configuracion para subir imagenes
-const subirImagen = cargaImagenes({
-    storage: almacenamiento,
+const subirImagen = multer({
+    storage: multer.memoryStorage(),
     limits: { fileSize: 5 * 1024 * 1024 },
-    fileFilter: (req, file, cb) => {
+    fileFilter: (req, file, callback) => {
+        const extension = ruta.extname(file.originalname).toLowerCase();
         const tipos = ['image/jpeg', 'image/png'];
-        const extensiones = ['.jpg', '.jpeg', '.png'];
 
         if (
             tipos.includes(file.mimetype) &&
-            extensiones.includes(ruta.extname(file.originalname).toLowerCase())
+            extensionesImagenEvento.has(extension)
         ) {
-            cb(null, true);
+            callback(null, true);
         } else {
-            cb(new Error('Formato de imagen no permitido'));
+            callback(new Error('Formato de imagen no permitido'));
         }
     }
 });
+
+const buscarImagenDuplicada = async (hashImagen) => {
+    const archivos = await fs.readdir(carpetaImagenes, {
+        withFileTypes: true
+    });
+    const nombresImagenes = archivos
+        .filter(archivo =>
+            archivo.isFile() &&
+            extensionesImagenEvento.has(
+                ruta.extname(archivo.name).toLowerCase()
+            )
+        )
+        .map(archivo => archivo.name)
+        .sort((a, b) => {
+            const aGenerada = patronImagenEventoGenerada.test(a);
+            const bGenerada = patronImagenEventoGenerada.test(b);
+            return Number(aGenerada) - Number(bGenerada) || a.localeCompare(b);
+        });
+
+    for (const nombreArchivo of nombresImagenes) {
+        const contenido = await fs.readFile(
+            ruta.join(carpetaImagenes, nombreArchivo)
+        );
+        const hash = createHash('sha256').update(contenido).digest('hex');
+
+        if (hash === hashImagen) {
+            return `assets/${nombreArchivo}`;
+        }
+    }
+
+    return null;
+};
+
+const guardarImagenEvento = async (archivo) => {
+    const hashImagen = createHash('sha256')
+        .update(archivo.buffer)
+        .digest('hex');
+    const rutaExistente = await buscarImagenDuplicada(hashImagen);
+
+    if (rutaExistente) {
+        return rutaExistente;
+    }
+
+    const extension = archivo.mimetype === 'image/jpeg' ? '.jpg' : '.png';
+    const nombreArchivo = `evento-${hashImagen}${extension}`;
+    const rutaArchivo = ruta.join(carpetaImagenes, nombreArchivo);
+
+    try {
+        await fs.writeFile(rutaArchivo, archivo.buffer, { flag: 'wx' });
+    } catch (error) {
+        if (error.code !== 'EEXIST') {
+            throw error;
+        }
+    }
+
+    return `assets/${nombreArchivo}`;
+};
 
 router.get('/', async (req, res) => {
     try {
@@ -382,7 +430,6 @@ router.delete('/descuentos/:id', async (req, res) => {
 // Crear un nuevo evento
 router.post('/', subirImagen.single('imagen'), async (req, res) => {
     try {
-        // Validar los datos recibidos
         const datosRecibidos = req.body.datos
             ? JSON.parse(req.body.datos)
             : req.body;
@@ -407,9 +454,8 @@ router.post('/', subirImagen.single('imagen'), async (req, res) => {
             ...datosEvento
         } = resultado.datos;
 
-        // guardar la ruta de la imagen
         datosEvento.RutaImagen = req.file
-            ? 'assets/' + req.file.filename
+            ? await guardarImagenEvento(req.file)
             : 'assets/poster prueba.jpg';
 
         // Crear el evento
@@ -500,7 +546,7 @@ router.put('/:id', subirImagen.single('imagen'), async (req, res) => {
 
         [
             'Titulo', 'Descripcion', 'RestriccionXEdad', 'Estado', 'Fecha',
-            'HoraInicio', 'HoraFin', 'IDRecinto', 'codVestimenta',
+            'HoraInicio', 'HoraFin', 'HoraIngreso', 'IDRecinto', 'codVestimenta',
             'PermiteAcompanante', 'MaxAcompanantes'
         ].forEach(campo => {
             const valor = datosRecibidos[campo];
@@ -516,7 +562,11 @@ router.put('/:id', subirImagen.single('imagen'), async (req, res) => {
             );
         }
 
-        const resultado = await validareventos(datosRecibidos, eventoExistente.Fecha);
+        const resultado = await validareventos(
+            datosRecibidos,
+            eventoExistente.Fecha,
+            idEvento
+        );
 
         if (typeof resultado === 'string') {
             return res.status(400).json({
@@ -531,7 +581,7 @@ router.put('/:id', subirImagen.single('imagen'), async (req, res) => {
         } = resultado.datos;
 
         datosEvento.RutaImagen = req.file
-            ? 'assets/' + req.file.filename
+            ? await guardarImagenEvento(req.file)
             : eventoExistente.RutaImagen;
 
         await eventosQueries.actualizarEvento(idEvento, datosEvento);
@@ -588,7 +638,6 @@ router.delete('/:id', async (req, res) => {
     }
 });
 
-// manejo de errores al subir imagenes
 router.use((error, req, res, next) => {
     if (error.code === 'LIMIT_FILE_SIZE') {
         return res.status(400).json({
@@ -600,7 +649,7 @@ router.use((error, req, res, next) => {
     if (error.message === 'Formato de imagen no permitido') {
         return res.status(400).json({
             exitoso: false,
-            mensaje: 'Solo se permiten imagenes JPG, JPEG y PNG.'
+            mensaje: 'Solo se permiten imágenes JPG, JPEG y PNG.'
         });
     }
 

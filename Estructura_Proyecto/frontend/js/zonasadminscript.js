@@ -22,7 +22,7 @@ async function cargarCatalogoZonas() {
         }
 
         zonasCatalogo = await respuesta.json();
-        mostrarCatalogoZonas(zonasCatalogo);
+        filtrarCatalogoZonas();
 
     } catch (error) {
         console.error('Error al cargar zonas:', error);
@@ -30,9 +30,43 @@ async function cargarCatalogoZonas() {
     }
 }
 
+function normalizarTexto(texto) {
+    return String(texto ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+}
+
+function filtrarCatalogoZonas() {
+    const termino = normalizarTexto(buscarZona.value.trim());
+    const zonasFiltradas = zonasCatalogo.filter(zona => {
+        const contenido = [
+            zona.IDZonasRecinto,
+            zona.NombreZona,
+            zona.Detalles,
+            Number(zona.Estado) === 1 ? 'Activo' : 'Inactivo'
+        ].map(normalizarTexto);
+
+        return contenido.some(valor => valor.includes(termino));
+    });
+
+    mostrarCatalogoZonas(zonasFiltradas);
+}
 
 function mostrarCatalogoZonas(zonas) {
     listaCatalogoZonas.replaceChildren();
+
+    if (zonas.length === 0) {
+        const fila = document.createElement('tr');
+        const celda = document.createElement('td');
+        celda.colSpan = 5;
+        celda.textContent = zonasCatalogo.length === 0
+            ? 'No hay zonas en el catálogo.'
+            : 'No se encontraron zonas con ese criterio.';
+        fila.appendChild(celda);
+        listaCatalogoZonas.appendChild(fila);
+        return;
+    }
 
     zonas.forEach(zona => {
         const fila = document.createElement('tr');
@@ -67,7 +101,6 @@ function mostrarCatalogoZonas(zonas) {
             document.getElementById('editar-nombre-zona').value = zona.NombreZona;
             document.getElementById('editar-detalles-zona').value = zona.Detalles || '';
             document.getElementById('editar-estado-zona').value = zona.Estado;
-            document.getElementById('editar-imagen-zona').value = '';
 
             bootstrap.Modal.getOrCreateInstance(
                 document.getElementById('modalEditarZona')
@@ -134,6 +167,7 @@ function mostrarCatalogoZonas(zonas) {
     });
 }
 
+buscarZona.addEventListener('input', filtrarCatalogoZonas);
 
 document.getElementById('modalCatalogoZonas')
     .addEventListener('shown.bs.modal', cargarCatalogoZonas);

@@ -1,8 +1,115 @@
 const conexion = require('../config/conexion');
 const express = require('express');
 const router = express.Router();
-
+const multer = require('multer');
+const fs = require('fs').promises;
+const path = require('path');
+const { createHash } = require('crypto');
 const recintosQ = require('../queries/recintosQ');
+
+const carpetaAssets = path.join(__dirname, '../../frontend/assets');
+const carpetaImagenesRecintos = path.join(
+    __dirname,
+    '../../frontend/assets/recintos'
+);
+const extensionesImagenRecinto = new Set(['.jpg', '.jpeg', '.png']);
+
+const subirImagen = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 5 * 1024 * 1024 },
+    fileFilter: (request, file, callback) => {
+        const extension = path.extname(file.originalname).toLowerCase();
+        const tipos = ['image/jpeg', 'image/png'];
+
+        if (
+            tipos.includes(file.mimetype) &&
+            extensionesImagenRecinto.has(extension)
+        ) {
+            callback(null, true);
+        } else {
+            callback(new Error('Formato de imagen no permitido.'));
+        }
+    }
+});
+
+const buscarImagenRecintoDuplicada = async (hashImagen) => {
+    const directorios = [
+        { carpeta: carpetaImagenesRecintos, prefijo: 'assets/recintos/' },
+        { carpeta: carpetaAssets, prefijo: 'assets/' }
+    ];
+    const archivosCandidatos = [];
+
+    for (const directorio of directorios) {
+        const archivos = await fs.readdir(directorio.carpeta, {
+            withFileTypes: true
+        });
+
+        archivos
+            .filter(archivo =>
+                archivo.isFile() &&
+                extensionesImagenRecinto.has(
+                    path.extname(archivo.name).toLowerCase()
+                )
+            )
+            .forEach(archivo => {
+                archivosCandidatos.push({
+                    nombre: archivo.name,
+                    ruta: path.join(directorio.carpeta, archivo.name),
+                    rutaPublica: `${directorio.prefijo}${archivo.name}`
+                });
+            });
+    }
+
+    for (const archivo of archivosCandidatos) {
+        const contenido = await fs.readFile(archivo.ruta);
+        const hash = createHash('sha256').update(contenido).digest('hex');
+
+        if (hash === hashImagen) {
+            return archivo.rutaPublica;
+        }
+    }
+
+    return null;
+};
+
+const guardarImagenRecinto = async (archivo) => {
+    const hashImagen = createHash('sha256')
+        .update(archivo.buffer)
+        .digest('hex');
+    const rutaExistente = await buscarImagenRecintoDuplicada(hashImagen);
+
+    if (rutaExistente) {
+        return rutaExistente;
+    }
+
+    const extension = archivo.mimetype === 'image/jpeg' ? '.jpg' : '.png';
+    const nombreArchivo = `recinto-${hashImagen}${extension}`;
+    const rutaArchivo = path.join(carpetaImagenesRecintos, nombreArchivo);
+
+    try {
+        await fs.writeFile(rutaArchivo, archivo.buffer, { flag: 'wx' });
+    } catch (error) {
+        if (error.code !== 'EEXIST') {
+            throw error;
+        }
+    }
+
+    return `assets/recintos/${nombreArchivo}`;
+};
+
+const manejarCargaImagen = (request, response, next) => {
+    subirImagen.single('imagen')(request, response, error => {
+        if (!error) {
+            return next();
+        }
+
+        const mensaje = error.code === 'LIMIT_FILE_SIZE'
+            ? 'La imagen no puede superar 5 MB.'
+            : error.message;
+
+        return response.status(400).json({ mensaje });
+    });
+};
 
 // obtiene todos los recintos con su direccion y capacidad
 router.get('/', async (request, response) => {
@@ -78,8 +185,11 @@ router.get('/municipios/:idDpto', async (request, response) => {
     }
 });
 
-router.post('/', async (request, response) => {
+router.post('/', manejarCargaImagen, async (request, response) => {
     try {
+        const datos = request.body.datos
+            ? JSON.parse(request.body.datos)
+            : request.body;
         const {
             NombreRecinto,
             CapacidadTotal,
@@ -88,7 +198,7 @@ router.post('/', async (request, response) => {
             Calle,
             Referencia,
             IDMunicipio
-        } = request.body;
+        } = datos;
         // valida campos obligatorios
         if (
             !NombreRecinto?.trim() ||
@@ -105,6 +215,7 @@ router.post('/', async (request, response) => {
                 mensaje: 'Verifica los datos ingresados. Todos los campos obligatorios deben ser válidos.'
             });
         }
+
         const nuevoRecinto = await recintosQ.crearRecinto({
             NombreRecinto: NombreRecinto.trim(),
             CapacidadTotal: Number(CapacidadTotal),
@@ -112,6 +223,9 @@ router.post('/', async (request, response) => {
             Colonia: Colonia.trim(),
             Calle: Calle.trim(),
             Referencia: Referencia.trim(),
+            RutaImagen: request.file
+                ? await guardarImagenRecinto(request.file)
+                : null,
             IDMunicipio: Number(IDMunicipio)
         });
         response.status(201).json({
@@ -128,7 +242,7 @@ router.post('/', async (request, response) => {
 });
 
 // Actualizar un recinto
-router.put('/:idRecinto', async (request, response) => {
+router.put('/:idRecinto', manejarCargaImagen, async (request, response) => {
     try {
         const idRecinto = Number(request.params.idRecinto);
 
@@ -138,6 +252,9 @@ router.put('/:idRecinto', async (request, response) => {
             });
         }
 
+        const datos = request.body.datos
+            ? JSON.parse(request.body.datos)
+            : request.body;
         const {
             NombreRecinto,
             CapacidadTotal,
@@ -146,7 +263,7 @@ router.put('/:idRecinto', async (request, response) => {
             Calle,
             Referencia,
             IDMunicipio
-        } = request.body;
+        } = datos;
 
         if (
             !NombreRecinto?.trim() ||
@@ -171,6 +288,9 @@ router.put('/:idRecinto', async (request, response) => {
             Colonia: Colonia.trim(),
             Calle: Calle.trim(),
             Referencia: Referencia.trim(),
+            RutaImagen: request.file
+                ? await guardarImagenRecinto(request.file)
+                : null,
             IDMunicipio: Number(IDMunicipio)
         });
 
@@ -221,97 +341,64 @@ router.get('/:idRecinto/zonas', async (request, response) => {
 router.post('/:idRecinto/zonas', async (request, response) => {
     try {
         const idRecinto = Number(request.params.idRecinto);
-        const { IDZonasRecinto, CapacidadAsignada } = request.body;
+        const { IDZonasRecinto } = request.body;
 
         if (
             !Number.isInteger(idRecinto) ||
             idRecinto <= 0 ||
             !Number.isInteger(Number(IDZonasRecinto)) ||
-            Number(IDZonasRecinto) <= 0 ||
-            !Number.isInteger(Number(CapacidadAsignada)) ||
-            Number(CapacidadAsignada) <= 0
+            Number(IDZonasRecinto) <= 0
         ) {
             return response.status(400).json({
                 mensaje: 'Los datos de la asignación no son válidos.'
             });
         }
 
-        const zonas = await recintosQ.obtenerZonasRecinto(idRecinto);
+        const asignacion = await recintosQ.asignarZonaRecinto(
+            idRecinto,
+            Number(IDZonasRecinto),
+            0
+        );
 
-        if (zonas.some(zona => Number(zona.IDZonasRecinto) === Number(IDZonasRecinto))) {
-            return response.status(409).json({
-                mensaje: 'Esta zona ya está asignada al recinto.'
-            });
-        }
-
-        const conexion = require('../config/conexion');
-const conexionBD = await conexion.getConnection();
-
-let asignacion;
-
-try {
-    await conexionBD.beginTransaction();
-
-    const [recintos] = await conexionBD.query(
-        'SELECT CapacidadTotal FROM recinto WHERE IDRecinto = ? FOR UPDATE',
-        [idRecinto]
-    );
-
-    if (recintos.length === 0) {
-        throw new Error('El recinto no existe.');
-    }
-
-    const [zonas] = await conexionBD.query(
-        'SELECT IDZonasRecinto FROM zonasrecinto WHERE IDZonasRecinto = ? AND Estado = 1',
-        [Number(IDZonasRecinto)]
-    );
-
-    if (zonas.length === 0) {
-        throw new Error('La zona no existe o está inactiva.');
-    }
-
-    const [capacidad] = await conexionBD.query(
-        'SELECT COALESCE(SUM(CapacidadAsignada), 0) AS Utilizada FROM asignacioncapacidad WHERE IDRecinto = ?',
-        [idRecinto]
-    );
-
-    const disponible =
-        Number(recintos[0].CapacidadTotal) -
-        Number(capacidad[0].Utilizada);
-
-    if (Number(CapacidadAsignada) > disponible) {
-        throw new Error(`La capacidad disponible es de ${disponible} personas.`);
-    }
-
-    const [resultado] = await conexionBD.query(
-        'INSERT INTO asignacioncapacidad (CapacidadAsignada, IDRecinto, IDZonasRecinto) VALUES (?, ?, ?)',
-        [Number(CapacidadAsignada), idRecinto, Number(IDZonasRecinto)]
-    );
-
-    await conexionBD.commit();
-
-    asignacion = {
-        IDAsignacion: resultado.insertId,
-        IDRecinto: idRecinto,
-        IDZonasRecinto: Number(IDZonasRecinto),
-        CapacidadAsignada: Number(CapacidadAsignada)
-    };
-
-} catch (error) {
-    await conexionBD.rollback();
-    throw error;
-} finally {
-    conexionBD.release();
-}
         response.status(201).json({
             exitoso: true,
             mensaje: 'Zona asignada correctamente.',
             asignacion
         });
     } catch (error) {
-    console.error('Error al asignar zona:', error);
-    response.status(500).json({
-        mensaje: error.message
+        console.error('Error al asignar zona:', error);
+        response.status(error.statusCode || 500).json({
+            mensaje: error.message || 'Error al asignar la zona.'
+        });
+    }
+});
+
+router.delete('/:idRecinto/zonas/:idZona', async (request, response) => {
+    const idRecinto = Number(request.params.idRecinto);
+    const idZona = Number(request.params.idZona);
+
+    if (
+        !Number.isInteger(idRecinto) ||
+        idRecinto <= 0 ||
+        !Number.isInteger(idZona) ||
+        idZona <= 0
+    ) {
+        return response.status(400).json({
+            mensaje: 'Los datos de la asignación no son válidos.'
+        });
+    }
+
+    try {
+        await recintosQ.eliminarZonaRecinto(idRecinto, idZona);
+
+        response.json({
+            exitoso: true,
+            mensaje: 'Zona eliminada del recinto correctamente.'
+        });
+    } catch (error) {
+        console.error('Error al quitar zona del recinto:', error);
+        response.status(error.statusCode || 500).json({
+            mensaje: error.message || 'Error al quitar la zona del recinto.'
         });
     }
 });

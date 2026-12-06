@@ -125,6 +125,8 @@ section {
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
+    flex: 1;
+    min-width: 0;
 }
 
 .ticket-price {
@@ -188,4 +190,14 @@ section {
 .btn-cart-action:disabled {
     opacity: 0.45;
     cursor: not-allowed;
+}
+
+@media (max-width: 576px) {
+    .ticket-card {
+        flex-wrap: wrap;
+    }
+
+    .ticket-qty {
+        margin-left: auto;
+    }
 }
