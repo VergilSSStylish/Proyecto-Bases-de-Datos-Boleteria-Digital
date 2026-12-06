@@ -12,12 +12,11 @@
     <link rel="stylesheet" href="../css/checkin.css">
 </head>
 <body>
-    <!-----barra de navegación del personal------>
+
     <nav class="navbar py-3 shadow" id="main-navbar">
         <div class="container px-4">
             <img src="../assets/logoblanco.png" alt="logo" id="img-logo">
             <div class="nav-acciones">
-                <!--solo se muestra al Administrador, para volver a su panel-->
                 <a href="dashboard.html" id="link-panel" class="link-panel" hidden>
                     <i class="fa-solid fa-gauge"></i> Panel
                 </a>
@@ -31,7 +30,6 @@
     <section class="checkin-section">
         <div class="checkin-container">
             <div class="checkin-card">
-                <!--evento que se atiende y contador de ingresados-->
                 <div class="card-header">
                     <h2><i class="fa-solid fa-door-open"></i> Validación en puerta</h2>
                     <select id="evento-select" class="evento-select"></select>
@@ -40,14 +38,13 @@
                     <strong id="contador-ingresados">0</strong> de <strong id="contador-vendidos">0</strong> ingresados
                 </p>
 
-                <!--modo por defecto: cámara + campo para lector USB (escribe el código y presiona Enter)-->
+
                 <div id="modo-escaner">
                     <div id="lector-camara" class="lector-camara"></div>
                     <p id="camara-aviso" class="aviso" hidden>Cámara no disponible: use el lector USB o Opciones.</p>
                     <input type="text" id="codigo-escaner" class="campo-codigo" placeholder="Esperando escaneo..." autocomplete="off">
                 </div>
 
-                <!--opciones para ingresar por texto-->
                 <button type="button" id="btn-opciones" class="btn-opciones">
                     <i class="fa-solid fa-keyboard"></i> Opciones
                 </button>
@@ -64,14 +61,12 @@
                     </form>
                 </div>
 
-                <!--resultado: verde puede entrar, naranja debe hacer algo, rojo no entra-->
                 <div id="resultado" class="resultado" hidden>
                     <h3 id="resultado-titulo"></h3>
                     <p id="resultado-detalle"></p>
                     <p id="resultado-persona" class="resultado-persona"></p>
                 </div>
 
-                <!--boletos encontrados por correo o DNI (solo consulta; se canjea con su código)-->
                 <div id="lista-boletos" class="lista-boletos"></div>
             </div>
         </div>

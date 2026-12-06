@@ -1,21 +1,7 @@
--- ============================================================================
--- SISTEMA DE BOLETERÍA DIGITAL (CITYBOX)
--- Archivo 1: Estructura de Base de Datos (DDL Unificado)
--- ============================================================================
-
--- Descomentar la siguiente línea si desea reiniciar la base de datos desde cero:
--- DROP DATABASE IF EXISTS Proyecto_basedeDatos;
-
-CREATE DATABASE IF NOT EXISTS Proyecto_basedeDatos
-    CHARACTER SET utf8mb4
-    COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE Proyecto_basedeDatos;
 
 USE Proyecto_basedeDatos;
-SET NAMES utf8mb4;
 
--- ============================================================================
--- 1. CATÁLOGOS BASE
--- ============================================================================
 
 CREATE TABLE TipoUsuario (
     IDTipoUsuario INT NOT NULL PRIMARY KEY AUTO_INCREMENT,
@@ -83,10 +69,6 @@ CREATE TABLE CompradorTaquilla (
     CONSTRAINT checkTelefonoComprador CHECK (Telefono REGEXP '^\\+[0-9]{8,15}$')
 ) ENGINE=InnoDB;
 
--- ============================================================================
--- 2. GEOGRAFÍA, DESCUENTOS Y DIRECCIONES
--- ============================================================================
-
 CREATE TABLE Municipio (
     IDMunicipio INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     Nombre      VARCHAR(100) NOT NULL,
@@ -111,10 +93,6 @@ CREATE TABLE Direccion (
     IDMunicipio INT NOT NULL,
     CONSTRAINT fk_Direccion_Municipio FOREIGN KEY (IDMunicipio) REFERENCES Municipio (IDMunicipio)
 ) ENGINE=InnoDB;
-
--- ============================================================================
--- 3. EMPRESA, RECINTOS, SUCURSALES Y USUARIOS
--- ============================================================================
 
 CREATE TABLE Empresa (
     IDEmpresa        INT AUTO_INCREMENT NOT NULL PRIMARY KEY,
@@ -192,10 +170,6 @@ CREATE TABLE ConfiguracionSAR (
     CONSTRAINT CHKRango CHECK (RangoFinal >= RangoInicial)
 ) ENGINE=InnoDB;
 
--- ============================================================================
--- 4. EVENTOS, AFOROS, PRECIOS Y DESCUENTOS
--- ============================================================================
-
 CREATE TABLE Evento (
     IDEvento           INT AUTO_INCREMENT PRIMARY KEY NOT NULL,
     Titulo             VARCHAR(100) NOT NULL,
@@ -255,10 +229,6 @@ CREATE TABLE EventoxDescuento (
     CONSTRAINT fk_EventoxDescuento_TipoDescuento FOREIGN KEY (IDTipoDescuento) REFERENCES TipoDescuento (IDTipoDescuento),
     CONSTRAINT uq_Evento_TipoDescuento UNIQUE (IDEvento, IDTipoDescuento)
 ) ENGINE=InnoDB;
-
--- ============================================================================
--- 5. CARRITO, ÓRDENES, BOLETOS, PAGOS, FACTURACIÓN SAR Y DEVOLUCIONES
--- ============================================================================
 
 CREATE TABLE Tarjeta (
     IDTarjeta       INT NOT NULL AUTO_INCREMENT PRIMARY KEY,

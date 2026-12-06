@@ -3,6 +3,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const API_RECINTOS = "http://127.0.0.1:3000/api/recintos";
     const token = localStorage.getItem("token");
     const $ = (id) => document.getElementById(id);
+    const esc = (t) => String(t ?? "").replace(/[&<>"']/g, c =>
+        ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     const lempiras = (n) => `L ${Number(n || 0).toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     const hora = (h) => String(h).slice(0, 5);
     const modal = (id) => bootstrap.Modal.getOrCreateInstance($(id));
@@ -75,9 +77,9 @@ document.addEventListener("DOMContentLoaded", () => {
             const fila = document.createElement("tr");
             fila.innerHTML = `
                 <td>${s.IDSucursal}</td>
-                <td>${s.Nombre}</td>
-                <td>${s.Municipio}</td>
-                <td>${s.NombreRecinto || "—"}</td>
+                <td>${esc(s.Nombre)}</td>
+                <td>${esc(s.Municipio)}</td>
+                <td>${esc(s.NombreRecinto) || "—"}</td>
                 <td>${hora(s.HoraApertura)} - ${hora(s.HoraCierre)}</td>
                 <td>${s.PuntoEmision ? `${s.PuntoEmision} · vence ${String(s.FechaLimiteEmision).slice(0, 10)}` : "Sin CAI"}</td>
                 <td>${s.Taquilleros}</td>
@@ -103,7 +105,7 @@ document.addEventListener("DOMContentLoaded", () => {
     $("filtro-estado").addEventListener("change", pintar);
 
     const opciones = (lista, valor, texto, primera) =>
-        `<option value="">${primera}</option>` + lista.map(x => `<option value="${x[valor]}">${x[texto]}</option>`).join("");
+        `<option value="">${primera}</option>` + lista.map(x => `<option value="${x[valor]}">${esc(x[texto])}</option>`).join("");
 
     async function cargarCatalogos() {
         const [departamentos, recintos] = await Promise.all([
@@ -212,8 +214,8 @@ document.addEventListener("DOMContentLoaded", () => {
         (r.taquilleros || []).forEach(t => {
             const fila = document.createElement("tr");
             fila.innerHTML = `
-                <td>${t.Nombre}</td>
-                <td>${t.Correo}</td>
+                <td>${esc(t.Nombre)}</td>
+                <td>${esc(t.Correo)}</td>
                 <td><select class="form-select form-select-sm">${opciones(activas, "IDSucursal", "Nombre", "Sin sucursal")}</select></td>`;
             const select = fila.querySelector("select");
             select.value = t.IDSucursal || "";
@@ -242,7 +244,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const filas = Object.values(porSucursal);
         $("lista-ventas").innerHTML = filas.length ? filas.map(s => `
             <tr>
-                <td>${s.nombre}</td>
+                <td>${esc(s.nombre)}</td>
                 <td>${s.ventas}</td>
                 <td>${lempiras(s.Efectivo)}</td>
                 <td>${lempiras(s.Tarjeta)}</td>

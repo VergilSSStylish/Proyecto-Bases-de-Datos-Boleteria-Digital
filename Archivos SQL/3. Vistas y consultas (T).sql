@@ -1,14 +1,8 @@
--- ============================================================================
--- SISTEMA DE BOLETERÍA DIGITAL (CITYBOX)
--- Archivo 3: Vistas y Consultas (Unificado)
--- ============================================================================
-
 USE Proyecto_basedeDatos;
 SET NAMES utf8mb4;
 
--- ============================================================================
--- 1. VISTAS DE CARTELERA, RECINTOS Y DISPONIBILIDAD
--- ============================================================================
+
+-- VISTAS DE CARTELERA, RECINTOS Y DISPONIBILIDAD
 
 CREATE OR REPLACE VIEW vw_DireccionesRecintos AS
 SELECT
@@ -84,9 +78,8 @@ GROUP BY
     e.IDEvento, e.Titulo, e.Fecha, e.HoraInicio, e.HoraFin,
     r.NombreRecinto, e.PermiteAcompanante, e.MaxAcompanantes;
 
--- ============================================================================
--- 2. VISTAS DE BOLETOS, VALIDACIÓN EN PUERTA Y DEVOLUCIONES
--- ============================================================================
+
+-- VISTAS DE BOLETOS, VALIDACIÓN EN PUERTA Y DEVOLUCIONES
 
 CREATE OR REPLACE VIEW vw_MisBoletos AS
 WITH base AS (
@@ -303,9 +296,8 @@ SELECT
 FROM vw_DevolucionesBoletos
 GROUP BY IDSolicitud;
 
--- ============================================================================
--- 3. VISTAS DE SUCURSALES, TAQUILLA Y REPORTES GERENCIALES
--- ============================================================================
+
+-- VISTAS DE SUCURSALES, TAQUILLA Y REPORTES GERENCIALES
 
 CREATE OR REPLACE VIEW vw_Sucursales AS
 SELECT
@@ -413,27 +405,21 @@ INNER JOIN Orden O ON DO.IDOrden = O.IDOrden
 WHERE O.IDEstadoOrden = 2
 GROUP BY E.IDEvento, E.Titulo;
 
--- ============================================================================
--- 4. CONSULTAS DE VERIFICACIÓN Y REPORTES
--- ============================================================================
+-- CONSULTAS DE VERIFICACIÓN Y REPORTES
 
--- Cartelera y disponibilidad por zona
 SELECT * FROM vw_CarteleraEventos;
 SELECT * FROM vw_DisponibilidadZonas;
 SELECT IDEvento, Titulo, Fecha, NombreRecinto, CupoTotal, Agotado FROM vw_EventosEnVenta ORDER BY Fecha;
 
--- Reportes gerenciales
 SELECT * FROM vw_IngresosPorEvento;
 SELECT * FROM vw_TaquillaOcupacion;
 SELECT * FROM vw_EventosMasVendidos ORDER BY TotalBoletosVendidos DESC LIMIT 5;
 
--- Boletos de Sofía (IDUsuario = 4) clasificados por sección
 SELECT Seccion, Titulo, NombreZona, CodigoAlfanumerico, Estado, EstadoDevolucion, PuedeDevolver, PuedeCancelarDevolucion
 FROM vw_MisBoletos
 WHERE IDUsuario = 4
 ORDER BY Seccion, Fecha, IDBoleto;
 
--- Validación en puerta del evento 'Noche de Rock' y boletos canjeados
 SELECT CodigoAlfanumerico, NombreCliente, NombreAcompanante, DNIAcompanante, Situacion
 FROM vw_PuertaBoletos
 WHERE Titulo = 'Noche de Rock'
@@ -447,12 +433,10 @@ SELECT CodigoAlfanumerico, FechaCanje, IDValidador
 FROM Boletos
 WHERE FechaCanje IS NOT NULL;
 
--- Devoluciones
 SELECT IDSolicitud, NombreCliente, Titulo, Boletos, MontoSolicitado, NombreEstado
 FROM vw_SolicitudesDevolucion
 ORDER BY Estado = 1 DESC, FechaDevolucion DESC;
 
--- Sucursales, ventas en taquilla y cierre diario
 SELECT IDSucursal, Nombre, Municipio, NombreRecinto, PuntoEmision, CorrelativoActual, Taquilleros, VentasHoy
 FROM vw_Sucursales
 ORDER BY Nombre;
@@ -487,3 +471,20 @@ SELECT NumeroFactura, Subtotal, ISV, Total, RTNCliente
 FROM Factura
 ORDER BY IDFactura DESC
 LIMIT 1;
+
+-- Indices Utilizados
+
+CREATE INDEX idx_evento_estado_fecha_hora
+    ON Evento (Estado, Fecha, HoraInicio);
+
+CREATE INDEX idx_detallecategoria_evento_categoria
+    ON DetalleCategoria (IDEvento, IDCategoriaEventos);
+
+CREATE INDEX idx_orden_usuario_fecha_comprador
+    ON Orden (IDUsuario, FechaCompra, IDComprador);
+
+CREATE INDEX idx_reserva_carrito_estado_expiracion
+    ON Reserva (IDCarrito, Estado, FechaExpiracion);
+
+CREATE INDEX idx_boletos_evento_estado
+    ON Boletos (IDEvento, IDEstadoBoleto);

@@ -1,53 +1,4 @@
--- ============================================================================
--- SISTEMA DE BOLETERÍA DIGITAL (CITYBOX)
--- Archivo 2: Población de Base de Datos (DML Unificado)
--- ============================================================================
-
 USE Proyecto_basedeDatos;
-SET NAMES utf8mb4;
-
-/* -- OPCIONAL: Descomentar si desea vaciar los datos existentes antes de poblar
-SET FOREIGN_KEY_CHECKS = 0;
-TRUNCATE TABLE Devoluciones;
-TRUNCATE TABLE DetalleFactura;
-TRUNCATE TABLE Factura;
-TRUNCATE TABLE DetallePago;
-TRUNCATE TABLE Pago;
-TRUNCATE TABLE DetalleOrden;
-TRUNCATE TABLE Reserva;
-TRUNCATE TABLE Boletos;
-TRUNCATE TABLE Orden;
-TRUNCATE TABLE Carrito;
-TRUNCATE TABLE Tarjeta;
-TRUNCATE TABLE EventoxDescuento;
-TRUNCATE TABLE EventoxZonaPrecio;
-TRUNCATE TABLE DetalleCategoria;
-TRUNCATE TABLE AsignacionCapacidad;
-TRUNCATE TABLE Evento;
-TRUNCATE TABLE ConfiguracionSAR;
-TRUNCATE TABLE Usuario;
-TRUNCATE TABLE Sucursal;
-TRUNCATE TABLE Recinto;
-TRUNCATE TABLE Empresa;
-TRUNCATE TABLE Direccion;
-TRUNCATE TABLE TipoDescuento;
-TRUNCATE TABLE Municipio;
-TRUNCATE TABLE CompradorTaquilla;
-TRUNCATE TABLE ConfiguracionEdades;
-TRUNCATE TABLE TiposTarjetas;
-TRUNCATE TABLE MetodoPago;
-TRUNCATE TABLE EstadoOrden;
-TRUNCATE TABLE EstadoBoleto;
-TRUNCATE TABLE ZonasRecinto;
-TRUNCATE TABLE CategoriaEventos;
-TRUNCATE TABLE Departamentos;
-TRUNCATE TABLE TipoUsuario;
-SET FOREIGN_KEY_CHECKS = 1;
-*/
-
--- ============================================================================
--- 1. CATÁLOGOS
--- ============================================================================
 
 INSERT INTO TipoUsuario (Nombre, Descripcion) VALUES
     ('Administrador', 'Administra la plataforma y sus catálogos'),
@@ -106,10 +57,6 @@ INSERT INTO TipoDescuento (Nombre, Descuento, IdConfiguracionEdades) VALUES
     ('Adulto mayor - Tercera Edad', 25, 4),
     ('Adulto mayor - Cuarta Edad', 35, 5),
     ('Promoción especial', 5, 1);
-
--- ============================================================================
--- 2. DEPARTAMENTOS Y MUNICIPIOS (HONDURAS)
--- ============================================================================
 
 INSERT INTO Departamentos (NombreDpt) VALUES
     ('Francisco Morazán'),
@@ -189,10 +136,6 @@ INSERT INTO Municipio (Nombre, IDDpto) VALUES
     ('Yoro', 18),
     ('Olanchito', 18);
 
--- ============================================================================
--- 3. DIRECCIONES, EMPRESA, RECINTOS Y SUCURSALES
--- ============================================================================
-
 INSERT INTO Direccion (Colonia, Calle, Referencia, RutaImagen, IDMunicipio) VALUES
     ('Colonia Palmira', 'Avenida República', 'Frente a la plaza', NULL, 1),
     ('Colonia Kennedy', 'Boulevard Kennedy', 'Cerca del mercado', NULL, 1),
@@ -250,9 +193,6 @@ INSERT INTO Sucursal (Nombre, IDDireccion, Telefono, HoraApertura, HoraCierre, I
     ('CityBox Tegucigalpa Centro', 23, '22302020', '10:00:00', '20:00:00', NULL, 1),
     ('CityBox San Pedro Sula', 24, '25503030', '10:00:00', '20:00:00', NULL, 1);
 
--- ============================================================================
--- 4. USUARIOS, TARJETAS Y COMPRADORES DE TAQUILLA
--- ============================================================================
 
 INSERT INTO Usuario (PNombre, SNombre, PApellido, SApellido, Telefono, Correo, FechaNac, Genero, RTN, FechaReg, PasswordEncriptado, IDTipoUsuario, IDSucursal) VALUES
     ('Ana', NULL, 'López', 'Hernández', '999100001', 'analopez123@gmail.com', '1992-02-15', 'F', NULL, '2025-12-01', '$2b$10$8cKvl3ZeChTsQlF1eD5ifODRAg7lkqdZBd0obaJrDZl8wcWqczUxi', 1, NULL),
@@ -298,9 +238,6 @@ INSERT INTO Tarjeta (PAN, NombreTitular, CVV, FechaExp, IDTiposTarjetas, IDUsuar
 INSERT INTO CompradorTaquilla (DNI, Nombre, Telefono, Correo) VALUES
     ('0801199033333', 'Pedro Martínez', '+50499887766', 'pedro.martinez@ejemplo.test');
 
--- ============================================================================
--- 5. AFOROS, EVENTOS, CATEGORÍAS, ZONAS Y DESCUENTOS
--- ============================================================================
 
 INSERT INTO AsignacionCapacidad (CapacidadAsignada, IDRecinto, IDZonasRecinto) VALUES
     (500, 1, 1), (1500, 1, 2), (3000, 1, 3),
@@ -418,19 +355,12 @@ INSERT INTO EventoxDescuento (IDEvento, IDTipoDescuento) VALUES
     (26, 1), (26, 2), (26, 3), (26, 4),
     (27, 1), (27, 3), (27, 4), (27, 5);
 
--- ============================================================================
--- 6. CONFIGURACIÓN SAR
--- ============================================================================
 
 INSERT INTO ConfiguracionSAR (IDMunicipio, IDEmpresa, CAI, TipoDocumento, CodigoDocumento, PuntoEmision, RangoInicial, RangoFinal, CorrelativoActual, FechaLimiteEmision, FechaAutorizacion, Activo, IDSucursal) VALUES
     (1, 1, 'CAI-2026-0000000000000000000000000000', 'Factura', '01', '001', 1, 99999999999999, 16, '2027-12-31', '2026-01-15', 1, NULL),
     (1, 1, 'CAI-2026-0000000000000000000000000002', 'Factura', '01', '002', 1, 99999999, 2, '2027-12-31', '2026-12-01', 1, 1),
     (1, 1, 'CAI-2026-0000000000000000000000000003', 'Factura', '01', '003', 1, 99999999, 1, '2027-12-31', '2026-12-01', 1, 2),
     (5, 1, 'CAI-2026-0000000000000000000000000004', 'Factura', '01', '004', 1, 99999999, 1, '2027-12-31', '2026-12-01', 1, 3);
-
--- ============================================================================
--- 7. FLUJO TRANSACCIONAL: CARRITOS, ÓRDENES, BOLETOS, PAGOS, FACTURAS Y DEVOLUCIONES
--- ============================================================================
 
 INSERT INTO Carrito (IDUsuario, FechaCreacion) VALUES
     (4, '2026-11-02 11:50:00'),

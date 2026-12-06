@@ -1,10 +1,11 @@
-// P06: solicitudes de devolución en Facturación del administrador
 const API_DEV = "http://127.0.0.1:3000/api/devoluciones";
 const CLASE_ESTADO = { 1: "pendiente", 2: "aprobado", 3: "rechazado" };
 
 document.addEventListener("DOMContentLoaded", () => {
     const token = localStorage.getItem("token");
     const $ = (id) => document.getElementById(id);
+    const esc = (t) => String(t ?? "").replace(/[&<>"']/g, c =>
+        ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     const lempiras = (n) => `L ${Number(n).toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     const fecha = (f) => String(f).slice(0, 10).split("-").reverse().join("/");
     let solicitudes = [];
@@ -18,7 +19,6 @@ document.addEventListener("DOMContentLoaded", () => {
         return respuesta.json();
     }
 
-    // ---------- lista (se recarga al abrir la pestaña: así aparecen las nuevas) ----------
     async function cargar() {
         const r = await api("");
         solicitudes = r.solicitudes || [];
@@ -41,8 +41,8 @@ document.addEventListener("DOMContentLoaded", () => {
             const fila = document.createElement("tr");
             fila.innerHTML = `
                 <td>#${String(s.IDSolicitud).padStart(3, "0")}</td>
-                <td>${s.NombreCliente}</td>
-                <td>${s.Titulo}</td>
+                <td>${esc(s.NombreCliente)}</td>
+                <td>${esc(s.Titulo)}</td>
                 <td>${fecha(s.FechaDevolucion)}</td>
                 <td>${s.Boletos}</td>
                 <td>${lempiras(s.MontoSolicitado)}</td>
@@ -56,7 +56,6 @@ document.addEventListener("DOMContentLoaded", () => {
     $("estado-devolucion").addEventListener("change", pintar);
     document.querySelector('[data-bs-target="#devoluciones"]').addEventListener("shown.bs.tab", cargar);
 
-    // ---------- revisar una solicitud ----------
     async function revisar(s) {
         actual = s;
         const { boletos = [] } = await api(`/${s.IDSolicitud}`);
@@ -86,7 +85,6 @@ document.addEventListener("DOMContentLoaded", () => {
         $("mensaje-devolucion").hidden = !texto;
     }
 
-    // ---------- aprobar o rechazar ----------
     async function responder(accion, modal) {
         const r = await api(`/${actual.IDSolicitud}/${accion}`, {
             method: "PUT",
