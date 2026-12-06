@@ -100,7 +100,17 @@ const consultarFactura = async (idFactura, idUsuario) => {
 const obtenerFacturaCliente = (idFactura, idUsuario) =>
     consultarFactura(idFactura, idUsuario);
 
+const obtenerFacturasCliente = async (idUsuario) => {
+    const [facturas] = await conexion.query(`
+        SELECT IDFactura, NumeroFactura, FechaEmision, Total
+        FROM Factura
+        WHERE IDUsuario = ?
+        ORDER BY FechaEmision DESC, IDFactura DESC
+    `, [idUsuario]);
+    return facturas;
+};
+
 const obtenerFacturaAdmin = idFactura =>
     consultarFactura(idFactura);
 
-module.exports = { obtenerFacturaCliente,  obtenerFacturaAdmin, actualizarEstado };
+module.exports = { obtenerFacturaCliente, obtenerFacturasCliente, obtenerFacturaAdmin, actualizarEstado };

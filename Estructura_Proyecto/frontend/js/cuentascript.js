@@ -157,6 +157,56 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    async function cargarFacturas() {
+        const lista = document.getElementById('invoice-history-list');
+        const resultado = await api('/facturas');
+
+        if (!resultado) {
+            lista.textContent = 'No se pudieron cargar las facturas';
+            return;
+        }
+
+        const facturas = resultado.facturas || [];
+        lista.replaceChildren();
+
+        if (facturas.length === 0) {
+            lista.textContent = 'TodavIa no tienes facturas';
+            return;
+        }
+
+        facturas.forEach(factura => {
+            const fila = document.createElement('div');
+            fila.className = 'payment-item';
+
+            const detalle = document.createElement('div');
+            detalle.className = 'payment-details';
+
+            const icono = document.createElement('i');
+            icono.className = 'fa-solid fa-file-invoice payment-icon';
+
+            const texto = document.createElement('div');
+            const numero = document.createElement('p');
+            numero.className = 'payment-title';
+            numero.textContent = factura.NumeroFactura || 'Factura';
+
+            const resumen = document.createElement('span');
+            resumen.className = 'payment-expiry';
+            const fecha = String(factura.FechaEmision || '').slice(0, 10) || 'Fecha no disponible';
+            resumen.textContent = `${fecha} · Total: L ${Number(factura.Total || 0).toFixed(2)}`;
+
+            texto.append(numero, resumen);
+            detalle.append(icono, texto);
+
+            const enlace = document.createElement('a');
+            enlace.className = 'btn-history';
+            enlace.href = `factura.html?idFactura=${encodeURIComponent(factura.IDFactura)}`;
+            enlace.textContent = 'Ver factura';
+
+            fila.append(detalle, enlace);
+            lista.appendChild(fila);
+        });
+    }
+
     async function cargaHistorial() {
         const eventos = document.getElementById('history-events-list');
         const devoluciones = document.getElementById('history-refunds-list');
@@ -444,5 +494,6 @@ document.addEventListener("DOMContentLoaded", () => {
     cargarPerfil();
     cargarTarjetas();
     cargarTicketsPreview();
+    cargarFacturas();
     cargaHistorial();
 });
