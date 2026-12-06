@@ -767,14 +767,14 @@ function mostrarEventosAdmin(eventos) {
 
         const botonEliminar = crearElemento(
             'button',
-            'btn btn-outline-danger btn-eliminar-evento'
+            'btn btn-outline-secondary btn-eliminar-evento'
         );
         botonEliminar.type = 'button';
         botonEliminar.dataset.id = evento.IDEvento;
         botonEliminar.setAttribute('data-bs-toggle', 'modal');
         botonEliminar.setAttribute('data-bs-target', '#modalEliminarEvento');
         botonEliminar.append(
-            crearIcono('fa-solid fa-trash'),
+            crearIcono('fa-solid fa-power-off'),
             document.createTextNode('Desactivar')
         );
 
