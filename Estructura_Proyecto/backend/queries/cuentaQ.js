@@ -140,9 +140,8 @@ const eliminarTarjeta = async (idTarjeta, idUsuario) => {
 };
 
 
-// AQUI VAN TODAS LAS CONSULTAS COMO DELETE PARA INAVALITAR UN USUARIO
+// AQUI VAN TODAS LAS CONSULTAS COMO DELETE PARA INHABILITAR UN USUARIO
 //ASI COMO ME SALE EL PERFIL DE IG DE ELLA, "User not found"
-
 const obtenerDatosEliminacion = async (idUsuario) => {
     const [resultado] = await conexion.query(
         `SELECT u.PasswordEncriptado, tu.Nombre AS Rol
@@ -155,7 +154,7 @@ const obtenerDatosEliminacion = async (idUsuario) => {
 };
 
 // Boletos de eventos futuros con orden pendiente o pagada y sin devolución procesada 
-//PORQUE NO PUEDE CANCELAR UNA CUENTA SI YA TIENE PAGOS FUTUROS
+// PORQUE NO PUEDE CANCELAR UNA CUENTA SI YA TIENE PAGOS FUTUROS
 const contarBoletosFuturos = async (idUsuario) => {
     const [resultado] = await conexion.query(
         `SELECT COUNT(*) AS Total

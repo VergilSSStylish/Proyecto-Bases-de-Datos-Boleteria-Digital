@@ -27,9 +27,6 @@ const obtenerRecintos = async () => {
     return resultado;
 };
 
-
-
-
 // obtener los recintos con su informacion de direccion
 const obtenerRecintosConDireccion = async () => {//hacer vista
     const [resultado] = await conexion.query(`
@@ -122,7 +119,6 @@ const crearRecinto = async (datos) => {
         conexionBD.release();
     }
 };
-
 
 // Actualizar un recinto y su dirección
 const actualizarRecinto = async (idRecinto, datos) => {

@@ -62,7 +62,7 @@ router.get('/:id/qr', verificarToken, async (req, res) => {
     }
 });
 
-// Solicitar la devolución de un boleto (si es titular, también la de sus acompañantes)
+// solicitar la devolución de un boleto (si es titular, también la de sus acompañantes)
 router.post('/devoluciones', verificarToken, async (req, res) => {
     try {
         const { idBoleto, motivo } = req.body;
@@ -74,7 +74,7 @@ router.post('/devoluciones', verificarToken, async (req, res) => {
         await registrarDevoluciones(boletos, motivo);
         res.status(201).json({ exitoso: true, devueltos: boletos.length });
     } catch (error) {
-        // Errores que detectan las restricciones de la tabla Devoluciones
+        // errores que detectan las restricciones de la tabla Devoluciones
         if (error.code === 'ER_DUP_ENTRY') {
             return res.status(400).json({ exitoso: false, mensaje: 'Ya existe una solicitud de devolución para este boleto.' });
         }

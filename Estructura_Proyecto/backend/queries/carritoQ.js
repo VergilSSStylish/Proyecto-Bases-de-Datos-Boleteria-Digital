@@ -38,7 +38,7 @@ const limpiarReservasExpiradas = async (conn = conexion) => {
     }
 };
 
-// Obtiene o crea un carrito activo para el usuario
+// Obtiene o crea un carrito para el usuario
 const obtenerOCrearCarritoActivo = async (conn, idUsuario) => {
     const [carritos] = await conn.query(`
         SELECT c.IDCarrito
@@ -67,7 +67,7 @@ const generarCodigoBoleto = (idEvento) => {
     return `${prefijo}-${aleatorio}`.slice(0, 20);
 };
 
-// Filtra los descuentos elegibles según los eventos del carrito y la edad del usuario
+// Filtra los descuentos elegibles según los eventos y la edad del usuario
 const obtenerDescuentosDisponiblesUsuario = async (conn, idUsuario, idsEventosCarrito = []) => {
     const [usuarios] = await conn.query(
         `SELECT
@@ -158,7 +158,7 @@ const reservarEntradas = async (idUsuario, idEvento, items) => {
 
         const idCarrito = await obtenerOCrearCarritoActivo(conn, idUsuario);
 
-        // Si ya existían reservas activas en este carrito para ese evento, las liberamos para reemplazarlas
+        // Si ya existían reservas activas en este carrito para ese evento, se liberan
         const [reservasPrevias] = await conn.query(`
             SELECT r.IDReserva, r.IDBoleto, b.IDZonaPrecio
             FROM Reserva r
@@ -241,7 +241,7 @@ const reservarEntradas = async (idUsuario, idEvento, items) => {
     }
 };
 
-// Consulta los ítems del carrito activo del usuario, descuentos y tiempo restante
+// Items del carrito activo del usuario, descuentos y tiempo restante
 const obtenerCarritoUsuario = async (idUsuario) => {
     await limpiarReservasExpiradas();
     const [items] = await conexion.query(`
@@ -364,7 +364,7 @@ const confirmarCompra = async (idUsuario, idTipoDescuento, idTarjeta) => {
             throw new Error('Reserva expirada o carrito vacío.');
         }
 
-        // Revalidar que el usuario cumpla los requisitos de edad y que el evento permita el descuento
+        // Revalida que el usuario cumpla los requisitos de edad y que el evento permita el descuento
         const idsEventosCarrito = [...new Set(boletosReservados.map(b => Number(b.IDEvento)))];
         const idSolicitado = Number(idTipoDescuento || 1);
         const descuentosValidos = await obtenerDescuentosDisponiblesUsuario(conn, idUsuario, idsEventosCarrito);
@@ -401,7 +401,7 @@ const confirmarCompra = async (idUsuario, idTipoDescuento, idTarjeta) => {
                 throw new Error('Método de pago no válido.');
             }
             tarjetaValidaId = tarjetas[0].IDTarjeta;
-            idMetodoPago = 2; // 'Tarjeta'
+            idMetodoPago = 2; // tarjeta
         }
 
         const idCarrito = boletosReservados[0].IDCarrito;

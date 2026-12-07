@@ -2,7 +2,7 @@ const conexion = require('../config/conexion');
 const { actualizarEstado } = require('./facturasQ');
 
 // boletos comprados por el usuario, una fila por boleto, con su estado ya calculado por la vista
-const obtenerTicketsUsuario = async (idUsuario) => {//se necesita crear una vista o no sé
+const obtenerTicketsUsuario = async (idUsuario) => {
     const [resultado] = await conexion.query(`
         SELECT B.*,
                D.IDDevoluciones IS NOT NULL AS TieneDevolucion

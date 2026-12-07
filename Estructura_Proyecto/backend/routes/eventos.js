@@ -96,7 +96,7 @@ router.get('/', async (req, res) => {
         resultado.forEach(fila => {
             const id = fila.IDEvento;
             if (!eventosAgrupados[id]) {
-                //Importante esta condición comprueba si el evento ya existe en el objeto
+                // Importante esta condición comprueba si el evento ya existe en el objeto
                 //si no existe, lo crea y si ya existe, no vuelve a crear otro evento.
                 eventosAgrupados[id] = {
                     IDEvento: fila.IDEvento,
@@ -235,7 +235,7 @@ router.get('/categorias', async (req, res) => {
     }
 });
 
-// listar descuentos disponibles para la configuración de eventos
+// lista descuentos disponibles para la configuración de eventos
 router.get('/descuentos', async (req, res) => {
     try {
         const resultado = await eventosQueries.obtenerTiposDescuento();
@@ -440,7 +440,6 @@ router.post('/', subirImagen.single('imagen'), async (req, res) => {
 
         const resultado = await validareventos(datosRecibidos);
 
-        // Si hay errores, responder con el mensaje
         if (typeof resultado === 'string') {
             return res.status(400).json({
                 exitoso: false,
@@ -601,8 +600,6 @@ router.put('/:id', subirImagen.single('imagen'), async (req, res) => {
     }
 });
 
-// aun no se puede eliminar eventos directamente pero aqui está la ruta 
-//cuando se necesite si se decide agregarla
 router.delete('/:id', async (req, res) => {
     try {
         const idEvento = Number(req.params.id);

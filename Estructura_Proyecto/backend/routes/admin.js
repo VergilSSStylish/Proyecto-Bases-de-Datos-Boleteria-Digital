@@ -117,7 +117,6 @@ router.get('/usuarios', verificarToken, async (req, res) => {
     }
 });
 
-
 //ENCARGADO
 async function soloAdmin(req,res) {
     const admin = await adminQ.obtenerAdministrador(req.usuarioId);
@@ -170,7 +169,7 @@ router.get('/facturas/:idFactura', verificarToken, async (req, res) => {
     }
 });
 
-//LISTA DE ENCARGADOS Y ROLES DISPONIBLES PARA EL FORMULARIO
+// LISTA DE ENCARGADOS Y ROLES DISPONIBLES PARA EL FORMULARIO
 router.get('/encargados', verificarToken, async (req,res) => {
     try{
         if(!(await soloAdmin(req,res))) return;
@@ -204,7 +203,7 @@ router.get('/encargados/:id', verificarToken, async (req, res) => {
     }
 });
 
-//CREAR ENCARGADO, no chicos, este si esta feo
+//CREAR ENCARGADO
 router.post('/encargados', verificarToken, async (req, res) => {
     try{
         if (!(await soloAdmin(req,res))) return; //si no es admin pues chinguese compa
@@ -250,14 +249,13 @@ router.post('/encargados', verificarToken, async (req, res) => {
         if (edad < 18) return error('El encargado debe ser mayor de edad.'); //validacionn por si es menor
         if (edad >= 110) return error('El encargado debe tener menos de 110 años.');
 
-
         //VALIDAD QUE EL ROL EXISTA EN LA BD
          const roles = await adminQ.obtenerRolesEncargado();
         if (!roles.some(r => r.IDTipoUsuario === datos.idTipoUsuario)) {
             return error('Rol no permitido.');
         }
 
-        //ahora si a pasar a la craecion
+        //ahora si, la creación
         datos.passwordhash = await bcrypt.hash(password, 10);
         const id = await adminQ.crearEncargado(datos);
 
@@ -273,6 +271,3 @@ router.post('/encargados', verificarToken, async (req, res) => {
 })
 
 module.exports = router;
-
-
-

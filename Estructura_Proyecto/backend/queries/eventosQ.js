@@ -126,7 +126,7 @@ const actualizarTipoDescuento = async (idTipoDescuento, nombre, descuento) => {
     return resultado.affectedRows;
 };
 
-// Eliminar un tipo de descuento si no tiene eventos ni órdenes asociadas
+// Eliminar un tipo de descuento si no tiene eventos ni órdenes
 const eliminarTipoDescuento = async (idTipoDescuento) => {
     if (Number(idTipoDescuento) === 1) {
         return {

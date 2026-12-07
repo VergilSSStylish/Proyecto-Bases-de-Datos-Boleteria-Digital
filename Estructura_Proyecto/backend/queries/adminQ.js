@@ -51,7 +51,7 @@ async function obtenerEventosActivos() {
     return resultado[0].Total;
 }
 
-async function obtenerClientes() {//mostrar usuarios que son clientes totales registrados
+async function obtenerClientes() { //mostrar usuarios que son clientes totales registrados
     const [resultado] = await conexion.query(`
         SELECT
             COUNT(U.IDUsuario) AS Total
@@ -100,7 +100,7 @@ async function obtenerProximosEventos() {
 }
 
 
-async function obtenerIngresosPorEvento() {//actualizar vista, por eso no la puse usar aqui
+async function obtenerIngresosPorEvento() {//actualizar vista
     const [resultado] = await conexion.query(`
         SELECT I.IDEvento, I.NombreEvento, E.Estado, I.IngresosTotales
         FROM vw_IngresosPorEvento I
@@ -126,7 +126,7 @@ async function obtenerOcupacionPorZona() {
     return resultado;
 }
 
-async function obtenerEventosMasVendidos() {//actualizar la vista pq no la pude usar 
+async function obtenerEventosMasVendidos() { 
     const [resultado] = await conexion.query(`
         SELECT
             E.IDEvento,
@@ -152,9 +152,7 @@ async function obtenerEventosMasVendidos() {//actualizar la vista pq no la pude 
     return resultado;
 }
 
-// CONULTAS PARA DETALLES USUARIO POR LA PARTE DEL ADMIN
-
-//QUERY PARA OBTENER DETALLES DE 
+// CONSULTAS PARA DETALLES USUARIO POR LA PARTE DEL ADMIN
 async function obtenerUsuarioDetalle(idUsuario) {
     const [resultado] = await conexion.query(
         `SELECT  CONCAT_WS(' ', u.PNombre, u.SNombre, u.PApellido, u.SApellido) as Nombre,
@@ -210,7 +208,8 @@ async function obtenerDevolucionesUsuario(idUsuario) {//hacer vista
         `, [idUsuario]);
         return resultado;
 }
-//PARA MOSTRAR LOS CLIENTE EN EL CUADRO JUNTO AL BOTON VER
+
+//PARA MOSTRAR LOS CLIENTE EN EL CUADRO JUNTO AL BOTÓN "VER"
 async function obtenerListaClientes() {
     const [resultado] = await conexion.query(`
         SELECT U.IDUsuario,
@@ -225,7 +224,7 @@ async function obtenerListaClientes() {
 }
 
 //CONSULTAS PARA ENCARGADOS POR LA PARTE DEL ADMIN
-const ROLES_ENCARGADOS = ["Taquilla","Validador"]; //porfavor, no se les ocurra meter otro rol (son las 12:16am, solo quiero dormir)
+const ROLES_ENCARGADOS = ["Taquilla", "Validador"]; 
 //CONSULTA PARA OBTENER LOS ROLES DE LOS ENCARGADOS
 
 async function obtenerRolesEncargado() {
@@ -236,8 +235,7 @@ async function obtenerRolesEncargado() {
     return resultado;
 }
 
-// LA FUNCION DE AQUI CARGA LA LISTA DE LOS ENCARGADOS 
-
+// CARGAR LA LISTA DE LOS ENCARGADOS 
 async function obtenerListaEncargados() {
     const[resultado] = await conexion.query(`
             SELECT  U.IDUsuario,
@@ -252,8 +250,7 @@ async function obtenerListaEncargados() {
     return resultado;
 }
 
-//ESTA FUNCION SIRVE PARA EL MODAL DE LOS DETALLES DE CADA ENCARGADO
-
+// MODAL DE LOS DETALLES DE CADA ENCARGADO
 async function obtenerEncargadoDetalle(idUsuario) {
     const[resultado] = await conexion.query(`
         SELECT 
@@ -268,8 +265,7 @@ async function obtenerEncargadoDetalle(idUsuario) {
     return resultado[0] || null;
 }
 
-//funcion de insercion, permite crear nuevos encargados por parte del admin (12:31am, quiero dormir)
-
+// ADMIN: CREAR NUEVOS ENCARGADOS
 async function crearEncargado(e) {
     const [resultado] = await conexion.query(`
         INSERT INTO Usuario (PNombre, SNombre, PApellido, SApellido, Telefono, Correo, FechaNac, Genero, RTN, PasswordEncriptado, IDTipoUsuario)

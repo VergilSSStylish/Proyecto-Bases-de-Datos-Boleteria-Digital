@@ -121,6 +121,7 @@ function filtrarRecintos() {
         listaRecintos.appendChild(fila);
     });
 }
+
 // SE PUEDE BUSCAR AHORA POR SI ESTA ACTIVO O FILTRAR RECINTOS
 buscarRecinto.addEventListener('input', filtrarRecintos);
 filtroEstado.addEventListener('change', filtrarRecintos);

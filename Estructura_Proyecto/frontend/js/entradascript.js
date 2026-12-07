@@ -106,7 +106,7 @@ function mostrarEntradas(entradas) {
         info.append(nombre, detalles, disponibles, precio);
         tarjeta.appendChild(info);
 
-        // Aquí se pasa claveZona como segundo argumento
+        // Aquí se pasa claveZona 
         const slctCantidad = crearSlctrCantidad(cupo, claveZona);
         tarjeta.appendChild(slctCantidad);
 
@@ -254,7 +254,7 @@ function mostrarFiltrosZonas(entradas) {
         filtrosZonasEvento.appendChild(boton);
     });
 
-    //selector para agregar zonas extras del catálogo
+    // selector para agregar zonas extras del catálogo
     const idsYaAgregadas = new Set(entradas.map(z => Number(z.IDZonasRecinto)));
     const zonasDisponiblesCatalogo = catalogoZonasGlobal.filter(
         z => !idsYaAgregadas.has(Number(z.IDZonasRecinto))
@@ -343,7 +343,7 @@ function mostrarZonaSeleccionada(entrada) {
 
     infoTitulo.append(titulo, subtituloRef);
 
-    //botón para quitar la zona si no se usará en este evento
+    // botón para quitar la zona si no se usará en este evento
     const btnQuitar = crearNodo('button', 'btn btn-sm btn-outline-danger', 'Quitar zona');
     btnQuitar.type = 'button';
     const ocupados = Number(entrada.BoletosOcupados || 0);
@@ -370,7 +370,7 @@ function mostrarZonaSeleccionada(entrada) {
 
     const fila = crearNodo('div', 'row mt-3');
 
-    //precio
+    // precio
     const columnaPrecio = crearNodo('div', 'col-md-6 mb-3');
     const etiquetaPrecio = crearNodo('label', 'form-label', 'Precio (L)');
 
@@ -386,7 +386,7 @@ function mostrarZonaSeleccionada(entrada) {
 
     columnaPrecio.append(etiquetaPrecio, precio);
 
-    //cupo asignado para este evento
+    // cupo asignado para este evento
     const columnaCantidad = crearNodo('div', 'col-md-6 mb-3');
     const textoLabelCapacidad = ocupados > 0
         ? `Cantidad de boletos asignados (mín. ${ocupados} ocupados)`
@@ -419,7 +419,7 @@ function mostrarZonaSeleccionada(entrada) {
     listaZonasEvento.appendChild(tarjeta);
 }
 
-//actualizar los totales de capacidad
+// actualizar los totales de capacidad
 function actualizarResumenCapacidad() {
     const totalAsignado = entradasEventoActual.reduce(
         function (total, entrada) {
@@ -466,8 +466,7 @@ function actualizarResumenCapacidad() {
     return true;
 }
 
-
-//mostrar las zonas y entradas de un evento
+// mostrar las zonas y entradas de un evento
 function mostrarEntradasEvento(zonas) {
     entradasEventoActual = zonas;
 
@@ -481,8 +480,7 @@ function mostrarEntradasEvento(zonas) {
     actualizarResumenCapacidad();
 }
 
-
-//gestionar las entradas de un evento
+// gestionar las entradas de un evento
 async function gestionarEntradas(idEventoTarget) {
     try {
         const evento = (typeof eventosAdmin !== 'undefined' ? eventosAdmin : []).find(function (ev) {
@@ -593,7 +591,7 @@ async function guardarCambiosEntradas() {
     }
 }
 
-//solo registrar el listener si el botón existe en la pantalla actual (eventosadmin.html)
+// solo registrar el listener si el botón existe en la pantalla actual (eventosadmin.html)
 if (guardarEntradas) {
     guardarEntradas.addEventListener('click', guardarCambiosEntradas);
 }

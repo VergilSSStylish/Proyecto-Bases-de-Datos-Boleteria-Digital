@@ -1,6 +1,6 @@
 const API_URL = 'http://127.0.0.1:3000/api/admin/usuarios/';
 
-// ESTADOS DE LA DEVOLUCION Y GENEROS deacuerdo con la BD,
+// ESTADOS DE LA DEVOLUCION Y GÉNEROS de acuerdo con la BD,
 const ESTADOS_DEVOLUCION = {0: 'Pendiente', 1: 'Procesada', 2: 'Rechazada'};
 const GENEROS = { F: 'Femenino', M: 'Masculino' };
 

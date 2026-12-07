@@ -206,10 +206,8 @@ router.delete('/metodos-pago/:id', verificarToken, async (req, res) => {
     }
 });
 
-//ELIMINACION DE LA CUENTA, PERO PARA CONFIRMAR SE TIENE QUE PONER LA CONTRASENIA
+//ELIMINACION DE LA CUENTA, PERO PARA CONFIRMAR SE TIENE QUE PONER LA CONTRASEÑA
 //NO VAYA A SER QUE LA BORREN POR MALDAD
-
-
 router.delete('/', verificarToken, async (req, res) => {
     try {
         const password = typeof req.body.password === 'string' ? req.body.password : '';
@@ -218,8 +216,7 @@ router.delete('/', verificarToken, async (req, res) => {
             //Validacion por si pone contasenia incorreta
         }
 
-        //TODOS ESTOS IF SON VALIDACIONES
-        //creo que los demas roles solo el admin debe poder borrarlos
+        // TODOS ESTOS IF SON VALIDACIONES
         const datos = await cuentaQueries.obtenerDatosEliminacion(req.usuarioId);
         if (!datos) {
             return res.status(404).json({ mensaje: 'Cuenta no encontrada.' });
@@ -234,14 +231,14 @@ router.delete('/', verificarToken, async (req, res) => {
             return res.status(400).json({ mensaje: 'Contraseña incorrecta.' });
         }
 
-        //ESTA VALIDACION EVITARA QUE SE BORRE LA CUENTA EN CASO QUE TENGA TICKERS CMOMPRADOS ACTIVOS
+        //ESTA VALIDACIÓN EVITARÁ QUE SE BORRE LA CUENTA EN CASO QUE TENGA TICKERS COMPRADOS ACTIVOS
         const pendientes = await cuentaQueries.contarBoletosFuturos(req.usuarioId);
         if (pendientes > 0) {
             return res.status(409).json({
                 mensaje: `Tienes ${pendientes} boleto(s) de eventos próximos. Solicita su devolución antes de eliminar tu cuenta.`
             });
         }
-        //AQUI YA SE ELMINA INVOCANDO LA CONSULTAD DE DELETE DEL BACKEND QUERYS
+        //AQUÍ YA SE ELIMINA INVOCANDO LA CONSULTA DE DELETE DEL BACKEND QUERYS
         await cuentaQueries.desactivarCuenta(req.usuarioId);
         res.json({ mensaje: 'Cuenta eliminada' });
     } catch (error) {

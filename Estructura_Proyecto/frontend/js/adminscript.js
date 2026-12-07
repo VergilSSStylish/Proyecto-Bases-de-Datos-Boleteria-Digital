@@ -15,7 +15,7 @@ const elementos = {
 // Cargar dashboard
 document.addEventListener('DOMContentLoaded', cargarDashboard);
 
-//Cerrar sesión
+// Cerrar sesión
 document.addEventListener("DOMContentLoaded", () => {
     const logoutBtn = document.getElementById("logout-btn");
     if (logoutBtn) {
@@ -26,7 +26,6 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 });
-
 
 async function cargarDashboard() {
     const token = localStorage.getItem('token');
@@ -97,7 +96,6 @@ function mostrarEstadisticas(datos) {
 }
 
 // Próximos eventos
-// Próximos eventos
 function mostrarProximosEventos(eventos) {
     const contenedor = elementos.listaEventos;
 
@@ -159,9 +157,7 @@ function mostrarProximosEventos(eventos) {
     });
 }
 
-// Crear una barra de progreso
-
-// Crear una barra de progreso con tooltip
+// Barra de progreso con tooltip
 function crearBarra(nombre, porcentaje, detalle, color = '#277dff', tooltip = '') {
     const porcentajeSeguro = Math.max(0, Math.min(100, Number(porcentaje) || 0));
 
@@ -209,8 +205,6 @@ tooltipElemento.style.whiteSpace = 'pre-line';
     return item;
 }
 
-
-// Barras de ingresos por evento
 // Barras de ingresos por evento
 function mostrarGraficoIngresos(datos) {
     const contenedor = document.getElementById('grafico-ingresos');
@@ -225,12 +219,12 @@ function mostrarGraficoIngresos(datos) {
         return;
     }
 
-    // Ordenar de mayor a menor ingreso
+    // De mayor a menor ingreso
     const eventosOrdenados = [...datos].sort(
         (a, b) => Number(b.IngresosTotales) - Number(a.IngresosTotales)
     );
 
-    // Calcular la suma de los ingresos de todos los eventos
+    // Suma de los ingresos de todos los eventos
     const ingresosTotales = eventosOrdenados.reduce(
         (total, evento) => total + (Number(evento.IngresosTotales) || 0),
         0
@@ -265,7 +259,8 @@ contenedor.appendChild(
 
     });
 }
-// Preparar selector de eventos
+
+// Selector de eventos
 function prepararSelectorOcupacion() {
     const contenedor = document.getElementById('grafico-ocupacion');
 
@@ -317,7 +312,7 @@ function prepararSelectorOcupacion() {
     mostrarGraficoOcupacion(selector.value);
 }
 
-// Mostrar ocupación por zona del evento seleccionado
+// Ocupación por zona del evento seleccionado
 function mostrarGraficoOcupacion(idEvento) {
     const contenedor = document.getElementById('barras-ocupacion');
 
@@ -460,4 +455,3 @@ function cerrarSesion() {
 
     window.location.replace('../pantallas/login.html');
 }
-

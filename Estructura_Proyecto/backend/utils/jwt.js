@@ -7,7 +7,7 @@ function hmac(texto){
         .digest('base64url');
 }
 
-//craecion deun token
+//craecion de un token
 function firmarToken(payload, expiraEnSegundos = 7200){
     const ahora = Math.floor(Date.now() / 1000);
     const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');

@@ -7,6 +7,7 @@ const path = require('path');
 const { createHash } = require('crypto');
 const recintosQ = require('../queries/recintosQ');
 
+//Todo este bloque es para la carga de imágenes
 const carpetaAssets = path.join(__dirname, '../../frontend/assets');
 const carpetaImagenesRecintos = path.join(
     __dirname,

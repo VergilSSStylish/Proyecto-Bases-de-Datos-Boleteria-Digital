@@ -5,8 +5,6 @@ const { iniciarSesion } = require('../servicios/login');
 const { registrarUsuario } = require('../servicios/registro');
 const DESTINOS = require('../servicios/destinos');
 
-
-
 router.post('/login', async (req, res) => {
     try {
         const { correo, contrasena, recordarme } = req.body;

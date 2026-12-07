@@ -15,7 +15,7 @@ router.use(verificarToken, requiereTipo('Validador', 'Administrador'));
 
 const hora = (fecha) => String(fecha).slice(11, 16);
 
-//lo que vera el portero
+// lo que verá el portero
 const RESULTADOS = {
     Utilizado: ['rojo', 'Ya Utilizado', b => `Ingreso a las ${hora(b.FechaCanje)}.`],
     Cancelado: ['rojo', 'Boleto cancelado', () => 'Se aprobo su devolucion.'],
@@ -25,7 +25,7 @@ const RESULTADOS = {
 };
 
 
-//Eventos de hoy
+// carga los eventos de hoy
 router.get('/eventos', async (req, res) => {
     try {
         res.json({ exitoso: true, eventos: await obtenerEventosHoy() });
